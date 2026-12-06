@@ -584,10 +584,11 @@ async function addSales(newRows,fname){EMBEDDED=false; const months=new Set(newR
 
 /* ---------- filters ---------- */
 const $=id=>document.getElementById(id);
+function repOrder(a){const rk=r=>/^new hire/i.test(r)?2:(r==='Vanessa'?1:0); return a.slice().sort((x,y)=>{const d=rk(x)-rk(y); if(d)return d; if(rk(x)===1)return 0; return x.localeCompare(y);});}
 function opts(sel,vals,allLabel){const cur=sel.value; sel.innerHTML=(allLabel?`<option value="">${allLabel}</option>`:'')+vals.map(v=>`<option>${v}</option>`).join(''); if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
 function uniq(a){return [...new Set(a)].filter(x=>x!==''&&x!=null).sort((a,b)=>String(a).localeCompare(String(b)));}
 function buildFilters(){const dy=uniq(ROWS.map(r=>r.y)); const ys=dy.length?uniq(dy.concat([Math.max(...dy)+1,PY])).reverse():[]; const keep=$('fYear').value; opts($('fYear'),ys,null); if(!keep&&dy.length)$('fYear').value=Math.max(...dy);
- opts($('fM'),MON,'All'); opts($('fRep'),uniq(ROWS.map(r=>r.rep)),'All'); opts($('fReg'),uniq(ROWS.map(r=>r.reg)),'All'); opts($('fFam'),uniq(ROWS.map(r=>r.fam)),'All');
+ opts($('fM'),MON,'All'); opts($('fRep'),repOrder(uniq(ROWS.map(r=>r.rep))),'All'); opts($('fReg'),uniq(ROWS.map(r=>r.reg)),'All'); opts($('fFam'),uniq(ROWS.map(r=>r.fam)),'All');
  opts($('fProd'),uniq(ROWS.filter(r=>!$('fFam').value||r.fam===$('fFam').value).map(r=>r.prod)),'All'); opts($('fGrp'),uniq(ROWS.map(r=>r.grp)),'All');}
 function F(){return {y:+$('fYear').value,q:$('fQ').value,m:$('fM').value?MON.indexOf($('fM').value)+1:0,rep:$('fRep').value,reg:$('fReg').value,fam:$('fFam').value,prod:$('fProd').value,grp:$('fGrp').value,acc:$('fAcc').value.trim().toUpperCase()};}
 function dimOk(r,f){return (!f.rep||r.rep===f.rep)&&(!f.reg||r.reg===f.reg)&&(!f.fam||r.fam===f.fam)&&(!f.prod||r.prod===f.prod)&&(!f.grp||r.grp===f.grp)&&(!f.acc||r.acc.toUpperCase().includes(f.acc));}
