@@ -397,7 +397,7 @@ const ES={'Top 10 accounts · revenue vs previous year':'Top 10 cuentas · venta
 'Gap to €600k target':'Diferencia vs objetivo €600k','Target per sales rep':'Objetivo por comercial','Monthly projection 2027 vs base (last 12 months)':'Proyección mensual 2027 vs base (últimos 12 meses)','ASP prev. year':'ASP año anterior','ASP prev. yr':'ASP año ant.','Selected period':'Periodo seleccionado',
 'Share of revenue by product · Eyecryl Phakic vs Phakic Toric':'Peso de las ventas por producto · Eyecryl Phakic vs Phakic Toric','Other products':'Otros productos','Independent':'Independiente','Not assigned':'Sin asignar','Phakic IOL':'LIO fáquica','Cataract IOL':'LIO de cataratas',
 'Surgical accessories':'Accesorios quirúrgicos','OVD & Dyes':'Viscoelásticos y colorantes','Retina':'Retina','Other':'Otros','Previous year same period':'Año anterior mismo periodo','How to use this dashboard':'Cómo usar este panel','Growth vs prev. year':'Crecimiento vs año anterior','Same period':'Mismo periodo','Budget not loaded':'Budget no cargado','Indicator':'Indicador','€ per charged unit':'€ por unidad cobrada','Units 2026':'Unidades 2026','Lenses 2026 YTD':'Lentes 2026 YTD','Phakic IOLs':'LIO fáquicas','Revenue by product family · Eyecryl Phakic vs Phakic Toric':'Ventas por familia · Eyecryl Phakic vs Phakic Toric'};
-const RX=[[/^Latest report: (.*)$/,'Último informe: $1'],[/^Data from (.*)$/,'Datos desde $1'],[/^([\d,.]+) lines$/,'$1 líneas'],[/^Growth vs (\d{4})$/,'Crecimiento vs $1'],[/^Achieved: (.*)$/,'Conseguido: $1'],[/^Charged (.*)$/,'Cobradas $1'],[/^free (.*)$/,'gratis $1'],
+const RX=[[/^No budget for this selection in the (\d{4}) budget$/,'Sin budget para esta selección en el budget $1'],[/^Latest report: (.*)$/,'Último informe: $1'],[/^Data from (.*)$/,'Datos desde $1'],[/^([\d,.]+) lines$/,'$1 líneas'],[/^Growth vs (\d{4})$/,'Crecimiento vs $1'],[/^Achieved: (.*)$/,'Conseguido: $1'],[/^Charged (.*)$/,'Cobradas $1'],[/^free (.*)$/,'gratis $1'],
  [/^(\d{4}) same period: (.*)$/,'$1 mismo periodo: $2'],[/^No (\d{4}) data loaded$/,'Sin datos de $1'],[/^No budget loaded for (\d{4})$/,'Sin budget cargado para $1'],[/^No (\d{4}) sales loaded yet$/,'Aún no hay ventas de $1'],[/^Load the first (\d{4}) report$/,'Carga el primer informe de $1'],
  [/^No (\d{4}) data to compare$/,'Sin datos de $1 para comparar'],[/^Days (.*)$/,'Días $1'],[/^Previous year: (.*)$/,'Año anterior: $1'],[/^(\d+) toric lenses$/,'$1 lentes tóricas'],[/^(\d+) lenses$/,'$1 lentes'],[/^Gap: (.*)$/,'Diferencia: $1'],
  [/^(.*) vs base \((.*)\)$/,'$1 vs base ($2)'],[/^Budget 2027 loaded: (.*)$/,'Budget 2027 cargado: $1'],[/^(\d+) of (\d+) products selected$/,'$1 de $2 productos seleccionados'],[/^Revenue · (.*)$/,'Ventas · $1'],[/^Units · (.*)$/,'Unidades · $1'],
@@ -588,7 +588,7 @@ function repOrder(a){const rk=r=>/^new hire/i.test(r)?2:(r==='Vanessa'?1:0); ret
 const lyFix=a=>{(a||[]).forEach(x=>{if(x&&x.rep==='LY')x.rep='Ly';}); return a;};
 {const _en=enrich; enrich=function(){_en.apply(this,arguments); lyFix(ROWS); if(typeof BUD!=='undefined')lyFix(BUD);};
  const _pb=parseBudget; parseBudget=function(){return lyFix(_pb.apply(this,arguments));};}
-function opts(sel,vals,allLabel){const cur=sel.value; sel.innerHTML=(allLabel?`<option value="">${allLabel}</option>`:'')+vals.map(v=>`<option>${v}</option>`).join(''); if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
+function opts(sel,vals,allLabel){const cur=sel.value; sel.innerHTML=(allLabel?`<option value="">${allLabel}</option>`:'')+vals.map(v=>`<option value="${String(v).replace(/"/g,'&quot;')}">${v}</option>`).join(''); if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
 function uniq(a){return [...new Set(a)].filter(x=>x!==''&&x!=null).sort((a,b)=>String(a).localeCompare(String(b)));}
 function buildFilters(){const dy=uniq(ROWS.map(r=>r.y)); const ys=dy.length?uniq(dy.concat([Math.max(...dy)+1,PY])).reverse():[]; const keep=$('fYear').value; opts($('fYear'),ys,null); if(!keep&&dy.length)$('fYear').value=Math.max(...dy);
  opts($('fM'),MON,'All'); opts($('fRep'),repOrder(uniq(ROWS.map(r=>r.rep))),'All'); opts($('fReg'),uniq(ROWS.map(r=>r.reg)),'All'); opts($('fFam'),uniq(ROWS.map(r=>r.fam)),'All');
@@ -642,15 +642,15 @@ function prevPeriod(f){if(f.m){const m=f.m===1?12:f.m-1, y=f.m===1?f.y-1:f.y; re
  if(f.q){const q=+f.q[1], pq=q===1?4:q-1, y=q===1?f.y-1:f.y; return {y,q:'Q'+pq,m:0,lab:'Q'+pq+' '+y};} return null;}
 function rOv(S){const {f,cur,prev}=S; const rv=sum(cur,'v'), pv=sum(prev,'v'); const B=budSel(f), bv=sum(B,'e');
  const hasPY=ROWS.some(r=>r.y===f.y-1), maxY=Math.max(...ROWS.map(r=>r.y)), full=f.y<maxY, ylab=full?String(f.y):f.y+' YTD';
- const fy0={...f,q:'',m:0}, hasB=sum(budSel(fy0),'e')>0, hasCY=ROWS.some(r=>r.y===f.y), g=hasCY&&hasPY&&pv?rv/pv-1:null;
+ const fy0={...f,q:'',m:0}, hasB=sum(budSel(fy0),'e')>0, noSel=!hasB&&BUD.some(x=>x.y===f.y&&(!f.rep||x.rep===f.rep))&&!!(f.fam||f.prod), showB=hasB||noSel, hasCY=ROWS.some(r=>r.y===f.y), g=hasCY&&hasPY&&pv?rv/pv-1:null;
  const sub=f.q||f.m, PL=periodLabel(f), PP=prevPeriod(f);
  const ppRows=PP?ROWS.filter(r=>r.y===PP.y&&(!PP.q||r.q===PP.q)&&(!PP.m||r.m===PP.m)&&dimOk(r,f)):[]; const ppv=sum(ppRows,'v'), gpp=PP&&ppv?rv/ppv-1:null;
  const accN=new Set(cur.filter(r=>r.v>0).map(r=>r.acc)).size; const a=asp(cur);
  const accPP=new Set(ppRows.filter(r=>r.v>0).map(r=>r.acc)).size;
  $('kpis').innerHTML=kpi('Revenue · '+PL,hasCY?eurk(rv):'–',!hasCY?`No ${f.y} sales loaded yet`:(hasPY?`${sub?PL.replace(f.y,f.y-1):f.y-1}${sub?'':' same period'}: ${eurk(pv)}`:`No ${f.y-1} data loaded`))+
   kpi('Growth vs '+(f.y-1),g!=null?pct(g):'–',!hasCY?'Load the first '+f.y+' report':(sub&&PP?`vs ${PP.lab}: ${pct(gpp)}`:(hasPY?(full?'Full year comparison':'Same months, same day cut'):`No ${f.y-1} data to compare`)),'',g!=null&&g<0?C.red:C.green)+
-  kpi('Budget · '+PL,hasB?eurk(bv):'–',hasB?`Achieved: ${bv?(rv/bv*100).toFixed(1)+'%':'–'}`:`No budget loaded for ${f.y}`,'',C.navy)+
-  kpi('Gap to budget',hasB?eurk(rv-bv):'–',hasB?'Revenue − budget · '+PL:'',hasB?(rv-bv<0?'neg':'pos'):'',C.red)+
+  kpi('Budget · '+PL,hasB?eurk(bv):(noSel?'€0':'–'),hasB?`Achieved: ${bv?(rv/bv*100).toFixed(1)+'%':'–'}`:(noSel?`No budget for this selection in the ${f.y} budget`:`No budget loaded for ${f.y}`),'',C.navy)+
+  kpi('Gap to budget',showB?eurk(rv-bv):'–',showB?'Revenue − budget · '+PL:'',showB?(rv-bv<0?'neg':'pos'):'',C.red)+
   kpi('Units · '+PL,sum(cur,'qty').toLocaleString(),`Charged ${charged(cur).toLocaleString()} · free ${free(cur).toLocaleString()}`)+
   kpi('Active accounts · ASP',`${accN} · ${a?eur(a):'–'}`,sub&&PP?`${PP.lab}: ${accPP} accounts · ASP ${asp(ppRows)?eur(asp(ppRows)):'–'}`:'Accounts with revenue · € per charged unit','',C.navy);
  // main trend chart: year → months; quarter → its 3 months; month → weeks
@@ -660,9 +660,9 @@ function rOv(S){const {f,cur,prev}=S; const rv=sum(cur,'v'), pv=sum(prev,'v'); c
   const dim=new Date(f.y,f.m,0).getDate(); const days=[7,7,7,7,Math.max(0,dim-28)]; bu=days.map(x=>bv*x/dim); labels=W.map(w=>'Days '+w); title=`Revenue by week · ${PL}`;}
  else{const m26=Array(12).fill(0),m25=Array(12).fill(0),mb=Array(12).fill(0); ROWS.filter(r=>dimOk(r,f)).forEach(r=>{if(r.y===f.y)m26[r.m-1]+=r.v; else if(r.y===f.y-1)m25[r.m-1]+=r.v;}); budSel(fy0).forEach(b=>mb[b.m-1]+=b.e);
   const lastM=full?12:(+S.maxD.slice(5,7)||12); labels=ML.map(m=>MON[m-1]); cy=ML.map(m=>m<=lastM?m26[m-1]:null); py=ML.map(m=>m25[m-1]); bu=ML.map(m=>mb[m-1]); title=`Monthly revenue · ${f.q?PL:ylab}`;}
- $('hMonthly').textContent=title+(hasPY?' vs '+(f.y-1):'')+(hasB?' vs budget':'');
+ $('hMonthly').textContent=title+(hasPY?' vs '+(f.y-1):'')+(showB?' vs budget':'');
  const ds=[]; if(hasPY)ds.push({type:'bar',label:String(f.y-1),data:py,backgroundColor:C.pale,order:2}); ds.push({type:'bar',label:sub?String(f.y):ylab,data:cy,backgroundColor:C.blue,order:2});
- if(hasB)ds.push({type:'line',label:'Budget '+f.y,data:bu,borderColor:C.navy,backgroundColor:C.navy,tension:.35,pointRadius:3,order:1});
+ if(showB)ds.push({type:'line',label:'Budget '+f.y,data:bu,borderColor:C.navy,backgroundColor:C.navy,tension:.35,pointRadius:3,order:1});
  chart('cMonthly',{data:{labels,datasets:ds},options:{scales:{y:{ticks:kfmt,grace:'8%'}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+eur(c.raw||0)}}}}},'eur');
  const fam=[...group(cur,'fam')].map(([k,a])=>[k,sum(a,'v')]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
  chart('cFam',{type:'doughnut',data:{labels:fam.map(x=>x[0]),datasets:[{data:fam.map(x=>x[1]),backgroundColor:PAL}]},options:{cutout:'58%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.label+': '+eur(c.raw)}}}}});
@@ -670,11 +670,11 @@ function rOv(S){const {f,cur,prev}=S; const rv=sum(cur,'v'), pv=sum(prev,'v'); c
  const hQ=document.querySelector('#cQ').closest('.card').querySelector('h3');
  if(!sub){const qc=[0,0,0,0],qp=[0,0,0,0],qb=[0,0,0,0]; cur.forEach(r=>qc[Math.ceil(r.m/3)-1]+=r.v); prev.forEach(r=>qp[Math.ceil(r.m/3)-1]+=r.v); budSel(fy0).forEach(b=>qb[Math.ceil(b.m/3)-1]+=b.e);
   hQ.textContent='Revenue by quarter';
-  const dq=[]; if(hasPY)dq.push({type:'bar',label:String(f.y-1),data:qp,backgroundColor:C.pale,order:2}); dq.push({type:'bar',label:ylab,data:qc,backgroundColor:C.blue,order:2}); if(hasB)dq.push({type:'line',label:'Budget',data:qb,borderColor:C.navy,backgroundColor:C.navy,order:1});
+  const dq=[]; if(hasPY)dq.push({type:'bar',label:String(f.y-1),data:qp,backgroundColor:C.pale,order:2}); dq.push({type:'bar',label:ylab,data:qc,backgroundColor:C.blue,order:2}); if(showB)dq.push({type:'line',label:'Budget',data:qb,borderColor:C.navy,backgroundColor:C.navy,order:1});
   chart('cQ',{data:{labels:['Q1','Q2','Q3','Q4'],datasets:dq},options:{scales:{y:{ticks:kfmt,grace:'8%'}}}},'eur');}
  else{hQ.textContent=`${PL} vs ${PP.lab} vs ${PL.replace(f.y,f.y-1)}`;
   const bpp=sum(BUD.filter(b=>b.y===PP.y&&(!f.rep||b.rep===f.rep)&&(!f.fam||b.fam===f.fam)&&(!f.prod||b.prod===f.prod)&&(!PP.q||('Q'+Math.ceil(b.m/3))===PP.q)&&(!PP.m||b.m===PP.m)),'e');
-  const dq=[{type:'bar',label:'Revenue',data:[pv,ppv,rv],backgroundColor:[C.pale,C.sky,C.blue],order:2}]; if(hasB)dq.push({type:'line',label:'Budget',data:[null,bpp||null,bv],borderColor:C.navy,backgroundColor:C.navy,showLine:false,pointRadius:6,pointStyle:'rectRot',order:1});
+  const dq=[{type:'bar',label:'Revenue',data:[pv,ppv,rv],backgroundColor:[C.pale,C.sky,C.blue],order:2}]; if(showB)dq.push({type:'line',label:'Budget',data:[null,bpp||null,bv],borderColor:C.navy,backgroundColor:C.navy,showLine:false,pointRadius:6,pointStyle:'rectRot',order:1});
   chart('cQ',{data:{labels:[PL.replace(f.y,f.y-1),PP.lab,PL],datasets:dq},options:{plugins:{legend:{display:hasB}},scales:{y:{ticks:kfmt,grace:'10%'}}}},'eur');}
  // reps and top accounts: selected period vs same period of previous year
  const pmR=group(prev,'rep'), reps=[...group(cur,'rep')].map(([k,x])=>[k,sum(x,'v'),sum(pmR.get(k)||[],'v')]).sort((a,b)=>b[1]-a[1]);
