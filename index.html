@@ -158,7 +158,7 @@ tr:hover td{background:#F3F8FF}
 <section id="t-proj" class="hide">
   <div class="card"><h3>Projection 2027 · your forecast by account and product</h3>
    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end" id="projCtl"></div>
-   <div class="note">Base = last 12 months of sales up to December 2026 (<span id="projBase"></span>), with the same monthly seasonality. When 2027 sales are loaded, they appear as “Actual 2027” next to the projection. How it works: open an account with <b>+</b> to forecast each product with a % change and/or extra (or fewer) units; units are converted to € with that account’s ASP for the product. A product without its own % uses the account %, then the zone %; the global % is added on top. Budget 2027: load the budget file or type the total for the selected sales rep. Your changes are saved in this browser. Sales rep, region, product and account filters apply; period filters do not.</div></div>
+   <div class="note">Base = last 12 months of sales up to December 2026 (<span id="projBase"></span>), with the same monthly seasonality. Type the % you expect each account to grow or fall, or open it with <b>+</b> to set a % or extra (or fewer) units per product; units are converted to € with that account’s ASP for the product. A product without its own % uses the account %. Load the budget 2027 file to compare. When 2027 sales are loaded, they appear as “Actual 2027”. Your changes are saved in this browser. Sales rep, region, product and account filters apply; period filters do not.</div></div>
   <div class="grid k6" id="kpisP" style="margin-top:12px"></div>
   <div class="grid g2" style="margin-top:12px">
     <div class="card"><h3>Monthly projection 2027 vs base</h3><div class="chart"><canvas id="cProj"></canvas></div></div>
@@ -405,7 +405,7 @@ function projData(){const f=F(); const {a,b}=projBase(); PROJ.ap=PROJ.ap||{}; PR
  const base=ROWS.filter(r=>r.d>=a&&r.d<=b&&dimOk(r,f)); const act=ROWS.filter(r=>r.y===PY&&dimOk(r,f)); const am=group(act,'acc'); const actM=act.length?Math.max(...act.map(r=>r.m)):0;
  const prodAsp=new Map([...group(base,'prod')].map(([k,x])=>[k,asp(x)]));
  const acc=[...group(base,'acc')].map(([k,x])=>{const reg=[...group(x,'reg')].sort((p,q)=>q[1].length-p[1].length)[0][0], rep=[...group(x,'rep')].sort((p,q)=>sum(q[1],'v')-sum(p[1],'v'))[0][0];
-   const accP=num(PROJ.acc[k]), zp=+(PROJ.zone[reg]||0), gl=+(PROJ.glob||0);
+   const accP=num(PROJ.acc[k]), zp=0, gl=0;
    const prods=[...group(x,'prod')].map(([p,y])=>{const mv=Array(12).fill(0); y.forEach(r=>mv[r.m-1]+=r.v); const bv=sum(y,'v'), bu=sum(y,'qty'), ap=asp(y)||prodAsp.get(p)||0;
      const o=PROJ.ap[k+'||'+p]||{}; const pp=num(o.pct), du=num(o.units)||0; const eff=(pp!=null?pp:(accP!=null?accP:zp))+gl;
      const share=bv?mv.map(v=>v/bv):Array(12).fill(1/12); const addRev=du*ap; const pv=bv*(1+eff/100)+addRev;
@@ -416,23 +416,14 @@ function projData(){const f=F(); const {a,b}=projBase(); PROJ.ap=PROJ.ap||{}; PR
  const newAcc=[...am].filter(([k])=>!acc.some(r=>r.acc===k)).map(([k,x])=>{const av=Array(12).fill(0); x.forEach(r=>av[r.m-1]+=r.v); return {acc:k,grp:x[0].grp,rep:x[0].rep,reg:x[0].reg,base:0,own:'',zp:0,p:0,proj:0,mv:Array(12).fill(0),pm:Array(12).fill(0),av,act:av.reduce((s,v)=>s+v,0),pTD:0,prods:[],units:0,pu:0,isNew:true};}).filter(r=>r.act!==0);
  // budget 2027: loaded file first, else manual figure for the selected rep (or all reps)
  const bf=BUD.filter(x=>x.y===PY&&(!f.rep||x.rep===f.rep)&&(!f.fam||x.fam===f.fam)&&(!f.prod||x.prod===f.prod)); let bm=Array(12).fill(0); bf.forEach(x=>bm[x.m-1]+=x.e); let bsrc=bf.length?'file':'';
- if(!bf.length){const key=f.rep||'ALL'; const man=num(PROJ.bud[key]); if(man){bm=Array(12).fill(man/12); bsrc='manual';}}
  return {acc:acc.concat(newAcc),a,b,f,actM,bm,btot:bm.reduce((s,v)=>s+v,0),bsrc};}
 function rProj(){const D=projData(), {acc,a,b,f,actM,bm,btot,bsrc}=D; $('projBase').textContent=a+' to '+b;
- const regs=uniq(ROWS.map(r=>r.reg)); const bkey=f.rep||'ALL';
- $('projCtl').innerHTML=`<label>Global % (all accounts)<input type="number" step="1" id="pGlob" value="${PROJ.glob||0}" style="width:90px;min-width:90px"></label>`+
-  regs.map(r=>`<label>Zone ${esc(r)} %<input type="number" step="1" data-z="${esc(r)}" value="${PROJ.zone[r]||0}" style="width:90px;min-width:90px"></label>`).join('')+
-  `<label>Budget ${PY} ${f.rep?'· '+esc(f.rep):'· all reps'} (€, if no budget file)<input type="number" step="1000" id="pBud" value="${PROJ.bud[bkey]??''}" placeholder="${bsrc==='file'?'from budget file':'e.g. 600000'}" ${bsrc==='file'?'disabled':''} style="width:150px;min-width:150px"></label>`+
-  `<label class="btn ghost">Load budget ${PY} (.xlsx)<input type="file" id="fBud27" accept=".xlsx,.xls,.xlsm"></label><button class="ghost" id="pReset">Reset all</button>`;
- $('pGlob').onchange=e=>{PROJ.glob=+e.target.value||0; saveProj();};
- document.querySelectorAll('[data-z]').forEach(i=>i.onchange=e=>{PROJ.zone[e.target.dataset.z]=+e.target.value||0; saveProj();});
- $('pBud').onchange=e=>{const v=e.target.value; if(v==='')delete PROJ.bud[bkey]; else PROJ.bud[bkey]=+v; saveProj();};
+ $('projCtl').innerHTML=`<label class="btn ghost">Load budget ${PY} (.xlsx)<input type="file" id="fBud27" accept=".xlsx,.xls,.xlsm"></label><span class="note" style="margin:0">${bsrc==='file'?'Budget '+PY+' loaded: '+eur(btot):'No budget '+PY+' loaded yet'}</span>`;
  $('fBud27').onchange=async e=>{const fl=e.target.files[0]; if(!fl)return; try{const bb=parseBudget(await readWb(fl),PY); BUD=BUD.filter(x=>x.y!==PY).concat(bb); await put('budget',BUD); toast(`Budget ${PY} loaded: ${eur(sum(bb,'e'))}.`); render();}catch(err){toast('Error: '+err.message);} e.target.value='';};
- $('pReset').onclick=()=>{if(confirm('Reset all projection percentages, units and manual budget?')){PROJ={glob:0,zone:{},acc:{},ap:{},bud:{}}; saveProj();}};
  const B=sum(acc,'base'), P=sum(acc,'proj'), AC=sum(acc,'act'), PTD=sum(acc,'pTD');
  const tgt=f.rep&&['LY','Vanessa','Karmen','Juan','Carlos'].includes(f.rep)?600000:null;
  $('kpisP').innerHTML=kpi('Base · last 12 months',eurk(B),a+' to '+b)+kpi('Projection '+PY,eurk(P),`${pct(B?P/B-1:null)} vs base (${eurk(P-B)})`,cls(B?P/B-1:null),C.navy)+
-  kpi('Budget '+PY,btot?eurk(btot):'–',btot?(bsrc==='file'?'From budget file':'Entered manually'):'Load the budget file or type it above','',C.navy)+
+  kpi('Budget '+PY,btot?eurk(btot):'–',btot?'From budget file':'Load the budget 2027 file above','',C.navy)+
   kpi('Projection vs budget',btot?(P/btot*100).toFixed(1)+'%':'–',btot?'Gap: '+eurk(P-btot):'',btot?(P>=btot?'pos':'neg'):'',btot&&P<btot?C.red:C.green)+
   kpi('Actual '+PY+' YTD',actM?eurk(AC):'–',actM?`${(PTD?AC/PTD*100:0).toFixed(0)}% of projection to ${MON[actM-1]}`:`No ${PY} sales loaded yet`,actM?(AC>=PTD?'pos':'neg'):'',C.green)+
   kpi('Target €600k per rep',tgt?eurk(P-tgt):'–',tgt?(P>=tgt?'Above target':'Gap to target'):'Select a sales rep','',C.red);
@@ -447,7 +438,7 @@ function rProj(){const D=projData(), {acc,a,b,f,actM,bm,btot,bsrc}=D; $('projBas
  let h='<thead><tr><th></th><th>Account / product</th><th>Sales rep</th><th>Zone</th><th class="n">Base 12m</th><th class="n">Units 12m</th><th class="n">ASP</th><th class="n">% change</th><th class="n">+/− units</th><th class="n">% applied</th><th class="n">Units 2027</th><th class="n">Projection 2027</th><th class="n">Change</th><th class="n">Actual 2027</th><th class="n">% of proj. to date</th></tr></thead><tbody>';
  for(const r of acc){const op=OPEN.has(r.acc);
   h+=`<tr style="background:#F7FAFF"><td><button class="ghost" data-x="${esc(r.acc)}" style="padding:0 7px">${r.prods.length?(op?'−':'+'):''}</button></td><td><b>${esc(r.acc)}</b>${r.isNew?' <span class="pill">new</span>':''}</td><td>${r.rep}</td><td>${esc(r.reg)}</td><td class="n">${eur(r.base)}</td><td class="n">${Math.round(r.units)}</td><td></td>`+
-   `<td class="n">${r.isNew?'':inp(`data-a="${esc(r.acc)}"`,r.own,'zone '+r.zp+'%')}</td><td></td><td class="n">${(r.p>0?'+':'')+r.p.toFixed(1)}%</td><td class="n">${Math.round(r.pu)}</td><td class="n"><b>${eur(r.proj)}</b></td><td class="n ${r.proj-r.base<0?'neg':'pos'}">${eur(r.proj-r.base)}</td>`+
+   `<td class="n">${r.isNew?'':inp(`data-a="${esc(r.acc)}"`,r.own,'0%')}</td><td></td><td class="n">${(r.p>0?'+':'')+r.p.toFixed(1)}%</td><td class="n">${Math.round(r.pu)}</td><td class="n"><b>${eur(r.proj)}</b></td><td class="n ${r.proj-r.base<0?'neg':'pos'}">${eur(r.proj-r.base)}</td>`+
    `<td class="n">${actM?eur(r.act):'–'}</td><td class="n ${r.pTD&&r.act>=r.pTD?'pos':(r.pTD?'neg':'')}">${actM&&r.pTD?(r.act/r.pTD*100).toFixed(0)+'%':'–'}</td></tr>`;
   if(op)for(const p of r.prods){const key=esc(r.acc+'||'+p.prod);
    h+=`<tr><td></td><td style="padding-left:26px">${esc(p.prod)}</td><td></td><td></td><td class="n">${eur(p.base)}</td><td class="n">${Math.round(p.units)}</td><td class="n">${p.asp?eur(p.asp):'–'}</td>`+
