@@ -363,7 +363,7 @@ const IMG={cover:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAwICQs
 /* ---------- language (EN / ES) ---------- */
 let LANG='es';
 const MES={Jan:'Ene',Feb:'Feb',Mar:'Mar',Apr:'Abr',May:'May',Jun:'Jun',Jul:'Jul',Aug:'Ago',Sep:'Sep',Oct:'Oct',Nov:'Nov',Dec:'Dic'};
-const ES={'Thank you':'Gracias','Data & exports':'Datos y exportación','Show results':'Ver resultados','Search account':'Buscar cuenta','Growth':'Crecimiento','Ship to':'Envío a','new':'nueva','Projection by account · type the % growth or the extra units for each product':'Proyección por cuenta · escribe el % de crecimiento o las unidades extra de cada producto','% growth (whole account)':'% crecimiento (toda la cuenta)','% growth':'% crecimiento','units':'unid.','Actual 2027':'Real 2027','% of proj. to date':'% de la proyección a la fecha',
+const ES={'Top 10 accounts · revenue vs previous year':'Top 10 cuentas · ventas vs año anterior','Ranking':'Ranking','Revenue by product · top 10':'Ventas por producto · top 10','ASP and growth by product':'ASP y crecimiento por producto','ASP PY':'ASP año ant.','Purchase heatmap · top 15 accounts by month':'Mapa de compras · top 15 cuentas por mes','Darker = higher revenue in the month · figures in € (k = thousand)':'Más oscuro = más ventas en el mes · cifras en € (k = miles)','Invoice lines · latest activity':'Líneas de factura · última actividad','Invoices':'Facturas','Distinct documents':'Documentos distintos','All lines':'Todas las líneas','Net of credit notes':'Neto de abonos','Latest 12 invoice lines · full detail in the Excel export':'Últimas 12 líneas de factura · detalle completo en el Excel','Selected period':'Periodo seleccionado','Value':'Importe','Thank you':'Gracias','Data & exports':'Datos y exportación','Show results':'Ver resultados','Search account':'Buscar cuenta','Growth':'Crecimiento','Ship to':'Envío a','new':'nueva','Projection by account · type the % growth or the extra units for each product':'Proyección por cuenta · escribe el % de crecimiento o las unidades extra de cada producto','% growth (whole account)':'% crecimiento (toda la cuenta)','% growth':'% crecimiento','units':'unid.','Actual 2027':'Real 2027','% of proj. to date':'% de la proyección a la fecha',
 'Iberia Sales Dashboard':'Panel de ventas Iberia','Load monthly sales report (.xlsx)':'Cargar informe de ventas mensual (.xlsx)','Load budget (.xlsx)':'Cargar budget (.xlsx)','Budget year':'Año del budget',
 'Export to Excel':'Exportar a Excel','Export to PowerPoint':'Exportar a PowerPoint','Clear stored data':'Borrar datos cargados','Year':'Año','Quarter':'Trimestre','Month':'Mes','Sales rep':'Comercial','Region':'Región',
 'Product family':'Familia de producto','Product':'Producto','Group':'Grupo','Account contains':'La cuenta contiene','Reset filters':'Quitar filtros','All':'Todos','Filters ▾':'Filtros ▾','Filters ▴':'Filtros ▴',
@@ -585,6 +585,9 @@ async function addSales(newRows,fname){EMBEDDED=false; const months=new Set(newR
 /* ---------- filters ---------- */
 const $=id=>document.getElementById(id);
 function repOrder(a){const rk=r=>/^new hire/i.test(r)?2:(r==='Vanessa'?1:0); return a.slice().sort((x,y)=>{const d=rk(x)-rk(y); if(d)return d; if(rk(x)===1)return 0; return x.localeCompare(y);});}
+const lyFix=a=>{(a||[]).forEach(x=>{if(x&&x.rep==='LY')x.rep='Ly';}); return a;};
+{const _en=enrich; enrich=function(){_en.apply(this,arguments); lyFix(ROWS); if(typeof BUD!=='undefined')lyFix(BUD);};
+ const _pb=parseBudget; parseBudget=function(){return lyFix(_pb.apply(this,arguments));};}
 function opts(sel,vals,allLabel){const cur=sel.value; sel.innerHTML=(allLabel?`<option value="">${allLabel}</option>`:'')+vals.map(v=>`<option>${v}</option>`).join(''); if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
 function uniq(a){return [...new Set(a)].filter(x=>x!==''&&x!=null).sort((a,b)=>String(a).localeCompare(String(b)));}
 function buildFilters(){const dy=uniq(ROWS.map(r=>r.y)); const ys=dy.length?uniq(dy.concat([Math.max(...dy)+1,PY])).reverse():[]; const keep=$('fYear').value; opts($('fYear'),ys,null); if(!keep&&dy.length)$('fYear').value=Math.max(...dy);
@@ -614,7 +617,7 @@ const eurS=v=>{const a=Math.abs(v),sg=v<0?'-':''; if(a>=1e6)return sg+'€'+(a/1
 function dlFmt(fmt){return v=>fmt==='num'?Math.round(v).toLocaleString('en-US'):fmt==='asp'?'€'+Math.round(v).toLocaleString('en-US'):eurS(v);}
 function chart(id,cfg,fmt){if(charts[id])charts[id].destroy(); cfg.options=cfg.options||{}; if(LANG==='es'&&cfg.data){if(cfg.data.labels)cfg.data.labels=cfg.data.labels.map(l=>typeof l==='string'?tr(l):l); (cfg.data.datasets||[]).forEach(d=>{if(d.label)d.label=tr(d.label);});} const pl=Object.assign({legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}},cfg.options.plugins||{});
  const dough=cfg.type==='doughnut', hor=cfg.options.indexAxis==='y';
- pl.datalabels=dough?{color:'#fff',font:{weight:'600',size:11},formatter:(v,ctx)=>{const t=ctx.dataset.data.reduce((a,b)=>a+b,0); const p=t?v/t*100:0; return p>=4?p.toFixed(0)+'%':'';}}
+ pl.datalabels=dough?{color:'#fff',font:{weight:'600',size:11},textAlign:'center',formatter:(v,ctx)=>{const t=ctx.dataset.data.reduce((a,b)=>a+b,0); const p=t?v/t*100:0; if(p<4)return ''; const pc=p.toFixed(0)+'%'; if(p<8)return pc; const amt=fmt==='num'?Math.round(v).toLocaleString(LANG==='es'?'es-ES':'en-GB'):eurk(v); return [amt,pc];}}
   :{display:ctx=>{const v=ctx.dataset.data[ctx.dataIndex]; if(v==null||v===0)return false; if(window.innerWidth<760&&ctx.chart.data.labels.length>6&&ctx.dataset.type!=='line'&&ctx.chart.data.datasets.length>1&&!hor)return false; return true;},anchor:'end',align:ctx=>ctx.dataset.type==='line'?'top':(hor?'right':'end'),offset:ctx=>ctx.dataset.type==='line'?6:1,clamp:true,
     font:ctx=>({size:ctx.dataset.type==='line'?10:9,weight:ctx.dataset.type==='line'?'700':'400'}),color:ctx=>ctx.dataset.type==='line'?C.navy:'#33404A',formatter:dlFmt(fmt||'eur')};
  cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,layout:{padding:{top:dough?0:22,right:hor?48:10}}},cfg.options,{plugins:pl}); charts[id]=new Chart($(id),cfg);}
@@ -730,7 +733,7 @@ function rPies(cur){
  const ph=cur.filter(r=>r.fam==='Phakic IOL'), phS=ph.filter(r=>r.prod==='Eyecryl Phakic'), phT=ph.filter(r=>r.prod==='Eyecryl Phakic Toric');
  const pv2=[sum(phS,'v'),sum(phT,'v')], pu2=[sum(phS,'qty'),sum(phT,'qty')];
  chart('cPhRev',{type:'doughnut',data:{labels:['Eyecryl Phakic','Eyecryl Phakic Toric'],datasets:[{data:pv2,backgroundColor:[C.sky,C.navy]}]},options:{cutout:'50%',plugins:{tooltip:{callbacks:{label:c=>c.label+': '+eur(c.raw)}}}}});
- chart('cPhU',{type:'doughnut',data:{labels:['Eyecryl Phakic','Eyecryl Phakic Toric'],datasets:[{data:pu2,backgroundColor:[C.sky,C.navy]}]},options:{cutout:'50%'}});
+ chart('cPhU',{type:'doughnut',data:{labels:['Eyecryl Phakic','Eyecryl Phakic Toric'],datasets:[{data:pu2,backgroundColor:[C.sky,C.navy]}]},options:{cutout:'50%'}},'num');
  $('phNote').innerHTML=`Eyecryl Phakic: <b>${eurk(pv2[0])}</b> · ${pu2[0]} lenses · ASP ${asp(phS)?eur(asp(phS)):'–'} &nbsp;|&nbsp; Eyecryl Phakic Toric: <b>${eurk(pv2[1])}</b> · ${pu2[1]} lenses · ASP ${asp(phT)?eur(asp(phT)):'–'}`;}
 /* ---------- projection 2027 ---------- */
 let PROJ={glob:0,zone:{},acc:{},ap:{},bud:{}}; const PY=2027; let OPEN=new Set();
@@ -756,7 +759,7 @@ function rProj(){const D=projData(), {acc,a,b,f,actM,bm,btot,bsrc}=D; $('projBas
  $('projCtl').innerHTML=`<label class="btn ghost">Load budget ${PY} (.xlsx)<input type="file" id="fBud27" accept=".xlsx,.xls,.xlsm"></label><span class="note" style="margin:0">${bsrc==='file'?'Budget '+PY+' loaded: '+eur(btot):'No budget '+PY+' loaded yet'}</span>`;
  $('fBud27').onchange=async e=>{const fl=e.target.files[0]; if(!fl)return; try{const bb=parseBudget(await readWb(fl),PY); BUD=BUD.filter(x=>x.y!==PY).concat(bb); await put('budget',BUD); toast(`Budget ${PY} loaded: ${eur(sum(bb,'e'))}.`); render();}catch(err){toast('Error: '+err.message);} e.target.value='';};
  const B=sum(acc,'base'), P=sum(acc,'proj'), AC=sum(acc,'act'), PTD=sum(acc,'pTD');
- const tgt=f.rep&&['LY','Vanessa','Karmen','Juan','Carlos'].includes(f.rep)?600000:null;
+ const tgt=f.rep&&['Ly','LY','Vanessa','Karmen','Juan','Carlos'].includes(f.rep)?600000:null;
  $('kpisP').innerHTML=kpi('Base · last 12 months',eurk(B),a+' to '+b)+kpi('Projection '+PY,eurk(P),`${pct(B?P/B-1:null)} vs base (${eurk(P-B)})`,cls(B?P/B-1:null),C.navy)+
   kpi('Budget '+PY,btot?eurk(btot):'–',btot?'From budget file':'Load the budget 2027 file above','',C.navy)+
   kpi('Projection vs budget',btot?(P/btot*100).toFixed(1)+'%':'–',btot?'Gap: '+eurk(P-btot):'',btot?(P>=btot?'pos':'neg'):'',btot&&P<btot?C.red:C.green)+
@@ -934,15 +937,36 @@ async function exportPptx(){if(!ROWS.length)return toast('Load the sales report 
   if(v2[0]+v2[1]){s.addChart(pres.charts.DOUGHNUT,[{name:'Revenue',labels:['Eyecryl Phakic','Eyecryl Phakic Toric'],values:v2}],Object.assign({x:7.3,y:1.6,w:2.75,h:3.6,holeSize:50,chartColors:['13A08A',NV],showLegend:true,legendPos:'b',showPercent:true,showTitle:true,title:'Revenue',titleFontSize:11},ax,{dataLabelColor:'FFFFFF',dataLabelFontSize:10,legendFontSize:8}));
    s.addChart(pres.charts.DOUGHNUT,[{name:'Lenses',labels:['Eyecryl Phakic','Eyecryl Phakic Toric'],values:u2}],Object.assign({x:10.05,y:1.6,w:2.75,h:3.6,holeSize:50,chartColors:['13A08A',NV],showLegend:true,legendPos:'b',showPercent:true,showTitle:true,title:'Lenses',titleFontSize:11},ax,{dataLabelColor:'FFFFFF',dataLabelFontSize:10,legendFontSize:8}));
    s.addText([{text:'Eyecryl Phakic: '+eurk(v2[0])+' · '+u2[0]+' lenses',options:{breakLine:true}},{text:'Eyecryl Phakic Toric: '+eurk(v2[1])+' · '+u2[1]+' lenses'}],{x:7.4,y:5.4,w:5.3,h:1.3,fontSize:12,color:'33404A',fontFace:FONT});}}
- // top accounts
+ // helpers for clean tables
+ const ZB='EEF7F6', LN='DCE3EA', INK='1E2733';
+ const bdr=()=>[{type:'none'},{type:'none'},{type:'solid',pt:0.75,color:LN},{type:'none'}];
+ const th=(t,al)=>({text:t,options:{bold:true,color:'FFFFFF',fill:{color:NV},align:al||'left',valign:'middle',border:[{type:'none'},{type:'none'},{type:'solid',pt:1.5,color:TL},{type:'none'}]}});
+ const td=(t,i,o)=>({text:t==null?'':String(t),options:Object.assign({color:INK,fill:{color:i%2?ZB:'FFFFFF'},valign:'middle',border:bdr()},o||{})});
+ const gpill=(g,i)=>td(pct(g),i,{align:'center',bold:true,color:g==null?GR:(g>=0?GN:RD)});
+ const short=(t,n)=>{t=String(t||''); return t.length>n?t.slice(0,n-1)+'…':t;};
+ // top accounts: chart + ranking list
  s=pres.addSlide({masterName:'DASH'}); title(s,'Top accounts');
- const top=A.acc.slice(0,12); const hd=t=>({text:t,options:{bold:true,color:'FFFFFF',fill:{color:NV}}});
- const rows=[[hd('Account'),hd('Group'),hd('Revenue'),hd('Prev. year'),hd('Growth'),hd('Units'),hd('ASP')]].concat(top.map(r=>[r.Account.slice(0,40),r.Group,eur(r.Revenue),eur(r['Prev. year']),{text:pct(r.Growth),options:{color:r.Growth==null?'33404A':(r.Growth>=0?GN:RD),bold:true}},String(r.Units),r.ASP?eur(r.ASP):'–']));
- tile(s,0.45,1.0,12.45,5.95); s.addTable(rows,{x:0.6,y:1.15,w:12.15,colW:[4.4,1.8,1.3,1.3,1.1,1.0,1.25],fontSize:10.5,fontFace:FONT,border:{type:'solid',color:'E1E5E8',pt:0.75},rowH:0.42});
- // products & ASP
+ const top=A.acc.slice(0,10);
+ tile(s,0.45,1.0,6.0,5.95,'Top 10 accounts · revenue vs previous year');
+ if(top.length)s.addChart(pres.charts.BAR,[{name:'Prev. year',labels:top.map(r=>short(r.Account,24)),values:top.map(r=>r['Prev. year'])},{name:'Selected',labels:top.map(r=>short(r.Account,24)),values:top.map(r=>r.Revenue)}],Object.assign({x:0.55,y:1.4,w:5.8,h:5.45,barDir:'bar',barGrouping:'clustered',chartColors:[PA,BL],barGapWidthPct:40,showLegend:true,legendPos:'b',showValue:true,dataLabelPosition:'outEnd',dataLabelFormatCode:'[=0]"";[>=1000000]"€"0.00,," mill.";"€"#,##0,"k"',valAxisHidden:true,valGridLine:{style:'none'},catAxisOrientation:'maxMin'},ax,{catAxisLabelFontSize:8,dataLabelFontSize:7}));
+ tile(s,6.6,1.0,6.3,5.95,'Ranking');
+ top.forEach((r,i)=>{const y=1.45+i*0.545;
+  if(i%2)s.addShape(pres.shapes.RECTANGLE,{x:6.7,y:y-0.04,w:6.1,h:0.52,fill:{color:ZB},line:{color:ZB,width:0}});
+  s.addShape(pres.shapes.OVAL,{x:6.8,y:y+0.07,w:0.34,h:0.34,fill:{color:i<3?TL:NV},line:{color:i<3?TL:NV,width:0}});
+  s.addText(String(i+1),{x:6.8,y:y+0.07,w:0.34,h:0.34,fontSize:10,bold:true,color:'FFFFFF',align:'center',valign:'middle',fontFace:FONT,margin:0});
+  s.addText([{text:short(r.Account,34),options:{bold:true,color:INK,fontSize:10.5,breakLine:true}},{text:(r.Group||'')+' · '+(r['Sales rep']||''),options:{color:GR,fontSize:8.5}}],{x:7.25,y:y-0.02,w:3.4,h:0.5,fontFace:FONT,margin:0,valign:'middle'});
+  s.addText([{text:eur(r.Revenue),options:{bold:true,color:INK,fontSize:11,breakLine:true}},{text:r.Units+' u · ASP '+(r.ASP?eur(r.ASP):'–'),options:{color:GR,fontSize:8}}],{x:10.6,y:y-0.02,w:1.35,h:0.5,fontFace:FONT,margin:0,align:'right',valign:'middle'});
+  const g=r.Growth, gc=g==null?'B9C3CF':(g>=0?GN:RD);
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE,{x:12.02,y:y+0.1,w:0.72,h:0.28,rectRadius:0.14,fill:{color:gc},line:{color:gc,width:0}});
+  s.addText(g==null?'new':(g>=0?'+':'')+(Math.abs(g)>=10?Math.round(g*100):(g*100).toFixed(0))+'%',{x:12.02,y:y+0.1,w:0.72,h:0.28,fontSize:8.5,bold:true,color:'FFFFFF',align:'center',valign:'middle',fontFace:FONT,margin:0});});
+ // products & ASP: revenue chart + ASP chart + compact table
  s=pres.addSlide({masterName:'DASH'}); title(s,'Products and ASP');
- const tp=A.prod.slice(0,12); const prow=[[hd('Product'),hd('Family'),hd('Revenue'),hd('Growth'),hd('Units'),hd('ASP'),hd('ASP prev. yr')]].concat(tp.map(r=>[r.Product,r.Family,eur(r.Revenue),{text:pct(r.Growth),options:{color:r.Growth==null?'33404A':(r.Growth>=0?GN:RD),bold:true}},String(r.Units),r.ASP?eur(r.ASP):'–',r['ASP prev. year']?eur(r['ASP prev. year']):'–']));
- tile(s,0.45,1.0,12.45,5.95); s.addTable(prow,{x:0.6,y:1.15,w:12.15,colW:[3.6,2.2,1.4,1.2,1.0,1.3,1.45],fontSize:10.5,fontFace:FONT,border:{type:'solid',color:'E1E5E8',pt:0.75},rowH:0.42});
+ const tp=A.prod.filter(r=>r.Revenue>0).slice(0,10);
+ tile(s,0.45,1.0,6.15,5.95,'Revenue by product · top 10');
+ if(tp.length)s.addChart(pres.charts.BAR,[{name:'Prev. year',labels:tp.map(r=>short(r.Product,26)),values:tp.map(r=>r['Prev. year'])},{name:'Selected',labels:tp.map(r=>short(r.Product,26)),values:tp.map(r=>r.Revenue)}],Object.assign({x:0.55,y:1.4,w:5.95,h:5.45,barDir:'bar',barGrouping:'clustered',chartColors:[PA,BL],barGapWidthPct:40,showLegend:true,legendPos:'b',showValue:true,dataLabelPosition:'outEnd',dataLabelFormatCode:'[=0]"";[>=1000000]"€"0.00,," mill.";"€"#,##0,"k"',valAxisHidden:true,valGridLine:{style:'none'},catAxisOrientation:'maxMin'},ax,{catAxisLabelFontSize:8,dataLabelFontSize:7}));
+ tile(s,6.75,1.0,6.15,5.95,'ASP and growth by product');
+ const prow=[[th('Product'),th('Units','right'),th('ASP','right'),th('ASP PY','right'),th('Growth','center')]].concat(tp.map((r,i)=>[td(short(r.Product,30),i,{bold:true}),td(r.Units.toLocaleString(),i,{align:'right'}),td(r.ASP?eur(r.ASP):'–',i,{align:'right',bold:true,color:NV}),td(r['ASP prev. year']?eur(r['ASP prev. year']):'–',i,{align:'right',color:GR}),gpill(r.Growth,i)]));
+ s.addTable(prow,{x:6.9,y:1.45,w:5.85,colW:[2.2,0.8,0.8,0.9,1.15],fontSize:9,fontFace:FONT,rowH:0.44});
  // lenses
  if(A.phu){s=pres.addSlide({masterName:'DASH'}); title(s,'Phakic lenses · dioptric ranges and toric profile');
   tile(s,0.45,1.0,5.6,5.95,'Phakic lenses by dioptric range');
@@ -953,10 +977,32 @@ async function exportPptx(){if(!ROWS.length)return toast('Load the sales report 
   if(A.axis.length)s.addChart(pres.charts.DOUGHNUT,[{name:'Axis',labels:A.axis.map(x=>x[0]),values:A.axis.map(x=>x[1])}],Object.assign({x:10.0,y:1.35,w:2.85,h:3.0,holeSize:55,chartColors:['7F8A93',NV,BL,'13A08A',PA,'A9B2B9'],showLegend:true,legendPos:'b',showPercent:true},ax,{dataLabelColor:'FFFFFF',dataLabelFontSize:8,legendFontSize:8}));
   kpi(s,9.95,4.55,2.95,1.15,'Toric share',(A.tor/A.phu*100).toFixed(0)+'%',A.tor+' of '+A.phu+' phakic lenses',NV);
   kpi(s,9.95,5.8,2.95,1.15,'Top combination',A.comb.length?A.comb[0][0]:'–',A.comb.length?A.comb[0][1]+' lenses':'',NV);}
+ // purchase heatmap
+ {const f=A.f, ML=periodMonths(f); const hr=ROWS.filter(r=>r.y===f.y&&ML.includes(r.m)&&dimOk(r,f)); const hrows=[...group(hr,'acc')].map(([k,x])=>{const v=Array(12).fill(0); x.forEach(r=>v[r.m-1]+=r.v); return {k,v,t:v.reduce((a,b)=>a+b,0)};}).filter(r=>r.t>0).sort((a,b)=>b.t-a.t).slice(0,15);
+  if(hrows.length){s=pres.addSlide({masterName:'DASH'}); title(s,'Purchase heatmap · top 15 accounts by month');
+   const mx=Math.max(1,...hrows.flatMap(r=>r.v)); const cs=[[255,255,255],[183,221,226],[14,127,166],[18,35,158]];
+   const heat=v=>{if(v<=0)return 'FFFFFF'; const t=Math.sqrt(v/mx)*3; const k=Math.min(2,Math.floor(t)), u=t-k; return cs[k].map((c,j)=>Math.round(c+(cs[k+1][j]-c)*u).toString(16).padStart(2,'0')).join('').toUpperCase();};
+   const dark=v=>v>0&&Math.sqrt(v/mx)>0.45;
+   const kf=v=>v?(Math.abs(v)>=1000?(v/1000).toFixed(1)+'k':String(Math.round(v))):'';
+   const mw=ML.length===12?0.64:Math.min(1.6,8.4/ML.length);
+   const head=[th('Account')].concat(ML.map(m=>th(MON[m-1],'center'))).concat([th('Total','right')]);
+   const body=hrows.map((r,i)=>[td(short(r.k,30),i,{bold:true,fill:{color:'FFFFFF'},fontSize:8.5})].concat(ML.map(m=>{const v=r.v[m-1]; return {text:kf(v),options:{align:'center',valign:'middle',fontSize:8.5,color:dark(v)?'FFFFFF':INK,bold:dark(v),fill:{color:heat(v)},border:[{type:'solid',pt:1,color:'FFFFFF'},{type:'solid',pt:1,color:'FFFFFF'},{type:'solid',pt:1,color:'FFFFFF'},{type:'solid',pt:1,color:'FFFFFF'}]}};})).concat([td(eurk(r.t),i,{align:'right',bold:true,color:NV,fill:{color:'FFFFFF'}})]));
+   tile(s,0.45,1.0,12.45,5.95); const aw=12.15-mw*ML.length-1.0;
+   s.addTable([head].concat(body),{x:0.6,y:1.15,w:12.15,colW:[aw].concat(ML.map(()=>mw)).concat([1.0]),fontSize:9,fontFace:FONT,rowH:0.33});
+   s.addText('Darker = higher revenue in the month · figures in € (k = thousand)',{x:0.6,y:6.72,w:8,h:0.2,fontSize:8,italic:true,color:GR,fontFace:FONT,margin:0});}}
+ // invoice lines
+ {const L=A.lines.slice().sort((a,b)=>a.Date<b.Date?1:a.Date>b.Date?-1:0);
+  if(L.length){s=pres.addSlide({masterName:'DASH'}); title(s,'Invoice lines · latest activity');
+   const inv=new Set(L.map(r=>r.Invoice)).size, tv=sum(L,'Value'), tq=sum(L,'Qty');
+   kpi(s,0.45,1.0,3.0,1.15,'Invoice lines',L.length.toLocaleString(),'Selected period'); kpi(s,3.6,1.0,3.0,1.15,'Invoices',inv.toLocaleString(),'Distinct documents',NV); kpi(s,6.75,1.0,3.0,1.15,'Units',tq.toLocaleString(),'All lines',TL); kpi(s,9.9,1.0,3.0,1.15,'Value',eurk(tv),'Net of credit notes',NV);
+   const last=L.slice(0,12);
+   const lrow=[[th('Date'),th('Invoice'),th('Account'),th('Sales rep'),th('Product'),th('Qty','right'),th('Value','right')]].concat(last.map((r,i)=>[td(r.Date,i,{color:GR}),td(r.Invoice,i),td(short(r.Account,34),i,{bold:true}),td(r['Sales rep'],i),td(short(r.Product,28),i),td(r.Qty,i,{align:'right'}),td(eur(r.Value),i,{align:'right',bold:true,color:r.Value<0?RD:NV})]));
+   tile(s,0.45,2.3,12.45,4.65,'Latest 12 invoice lines · full detail in the Excel export');
+   s.addTable(lrow,{x:0.6,y:2.7,w:12.15,colW:[1.15,1.25,3.75,1.45,2.8,0.6,1.15],fontSize:9.5,fontFace:FONT,rowH:0.32});}}
  {const D=projData(); if(D.acc.length){const B=sum(D.acc,'base'),P=sum(D.acc,'proj'); const bm=Array(12).fill(0),pm=Array(12).fill(0); D.acc.forEach(r=>r.mv.forEach((v,i)=>{bm[i]+=v;pm[i]+=r.pm[i];}));
   s=pres.addSlide({masterName:'DASH'}); title(s,'Projection 2027');
   kpi(s,0.45,1.0,3.0,1.15,'Base · last 12 months',eurk(B),D.a+' to '+D.b); kpi(s,3.6,1.0,3.0,1.15,'Projection 2027',eurk(P),'With the % changes applied',NV); kpi(s,6.75,1.0,3.0,1.15,'Change vs base',pct(B?P/B-1:null),eurk(P-B),P>=B?GN:RD);
-  const tg=f.rep&&['LY','Vanessa','Karmen','Juan','Carlos'].includes(f.rep)?600000:null; kpi(s,9.9,1.0,3.0,1.15,'Gap to €600k target',tg?eurk(P-tg):'–',tg?'Target per sales rep':'Select a sales rep',RD);
+  const tg=f.rep&&['Ly','LY','Vanessa','Karmen','Juan','Carlos'].includes(f.rep)?600000:null; kpi(s,9.9,1.0,3.0,1.15,'Gap to €600k target',tg?eurk(P-tg):'–',tg?'Target per sales rep':'Select a sales rep',RD);
   tile(s,0.45,2.3,12.45,4.65,'Monthly projection 2027 vs base (last 12 months)');
   s.addChart(pres.charts.BAR,[{name:'Base',labels:MON,values:bm},{name:'Projection 2027',labels:MON,values:pm}],Object.assign({x:0.55,y:2.65,w:12.25,h:4.25,barDir:'col',barGrouping:'clustered',chartColors:[PA,BL],showLegend:true,legendPos:'b',showValue:true,dataLabelPosition:'outEnd',dataLabelFormatCode:'[>=1000000]"€"0.00,," mill.";"€"#,##0,"k"',valAxisLabelFormatCode:AXF},ax));}}
  s=pres.addSlide({masterName:'COVER'}); s.addText('Thank you',{x:0.8,y:2.2,w:8,h:1.4,fontSize:44,color:'FFFFFF',fontFace:FONT,bold:true,valign:'bottom'}); s.addText('Biotech Healthcare Iberia',{x:0.8,y:4.15,w:8,h:0.6,fontSize:18,color:'CFEFEA',fontFace:FONT});
