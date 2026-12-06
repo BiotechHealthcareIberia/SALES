@@ -86,6 +86,32 @@ tr:hover td{background:#F3F8FF}
  #projCtl>*{flex:1 1 100%}
  .card h3{line-height:1.35}
 }
+
+header .lang{flex-shrink:0} @media(max-width:1100px){header{flex-wrap:wrap}}
+.lang button{padding:5px 12px;font-size:12px}
+.mOnly,.mtool{display:none}
+.pc{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;background:#fff;overflow:hidden}
+.pch{background:#F3F8FF;padding:8px 10px;border-bottom:1px solid var(--line)} .pch b{display:block;font-size:13.5px;color:var(--ink)} .pch span{font-size:11px;color:var(--grey)}
+.pcg{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px 10px} .pcg small,.pci span,.ppi span{display:block;font-size:10.5px;color:var(--grey);font-weight:600}
+.pcg div{font-size:13px}
+.pci{display:block;padding:0 10px 8px} .pci input,.ppi input{width:100%;min-width:0;font-size:16px;padding:8px 10px;text-align:right;border-radius:6px}
+.pcb{display:block;width:calc(100% - 20px);margin:0 10px 10px;background:#fff;color:var(--navy);border-radius:6px;padding:8px}
+.pp{border-top:1px dashed var(--line);padding:8px 10px;background:#FBFCFE} .pph b{font-size:12.5px;display:block} .pph span{font-size:10.5px;color:var(--grey)}
+.ppi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px} .ppr{font-size:11.5px;color:var(--grey);text-align:right} .ppr b{color:var(--ink)}
+@media(max-width:760px){
+ .mOnly{display:block} .dOnly{display:none!important}
+ .mtool{display:flex;gap:6px;margin:0 0 8px;align-items:center} .mtool select{flex:1;min-width:0;font-size:14px;padding:7px 8px} .mtool button{padding:7px 12px}
+ table.stk tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:0 0 8px;overflow:hidden;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+ table.stk tr:has(td[colspan]){display:block;padding:6px 8px}
+ table.stk td{display:block;text-align:left!important;padding:0 10px;min-height:0;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+ table.stk td::before{display:block;font-size:10.5px;font-weight:600;color:var(--grey);margin-bottom:1px}
+ table.stk td.ttl{grid-column:1/-1;order:-1;background:#F3F8FF;border-bottom:1px solid var(--line);padding:8px 10px;font-weight:700;font-size:13.5px;color:var(--ink);margin-bottom:4px}
+ table.stk td.ttl::before{display:none}
+ table.stk td:empty,table.stk td.mx{display:none} table.stk tr:hover td{background:transparent} table.stk tr:hover td.ttl{background:#F3F8FF}
+ table.stk tr.mhid{display:none!important}
+ .mmore{display:block;width:100%;margin:4px 0 0;background:#fff;color:var(--navy);padding:9px;border-radius:6px}
+ #cAsp{max-height:none}
+}
 </style>
 </head>
 <body>
@@ -201,7 +227,8 @@ tr:hover td{background:#F3F8FF}
     <div class="card"><h3>Monthly projection 2027 vs base</h3><div class="chart"><canvas id="cProj"></canvas></div></div>
     <div class="card"><h3>Projection 2027 by zone</h3><div class="chart"><canvas id="cProjZ"></canvas></div></div>
   </div>
-  <div class="card" style="margin-top:12px"><h3>Projection by account · type the % for the account, or open it (+) to set % or units per product</h3><div class="tw"><table id="tProj"></table></div></div>
+  <div class="card mOnly" style="margin-top:12px"><h3>Projection by account · type the % growth or the extra units for each product</h3><div class="mtool" style="display:flex"><input type="text" id="projQ" placeholder="Search account" style="flex:1;min-width:0;font-size:16px;padding:8px 10px;border-radius:6px"></div><div id="projM"></div></div>
+  <div class="card dOnly" style="margin-top:12px"><h3>Projection by account · type the % for the account, or open it (+) to set % or units per product</h3><div class="tw"><table id="tProj"></table></div></div>
 </section>
 
 <section id="t-price" class="hide">
@@ -267,7 +294,7 @@ const IMG={cover:'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAwICQs
 /* ---------- language (EN / ES) ---------- */
 let LANG='es';
 const MES={Jan:'Ene',Feb:'Feb',Mar:'Mar',Apr:'Abr',May:'May',Jun:'Jun',Jul:'Jul',Aug:'Ago',Sep:'Sep',Oct:'Oct',Nov:'Nov',Dec:'Dic'};
-const ES={
+const ES={'Search account':'Buscar cuenta','Growth':'Crecimiento','Ship to':'Envío a','new':'nueva','Projection by account · type the % growth or the extra units for each product':'Proyección por cuenta · escribe el % de crecimiento o las unidades extra de cada producto','% growth (whole account)':'% crecimiento (toda la cuenta)','% growth':'% crecimiento','units':'unid.','Actual 2027':'Real 2027','% of proj. to date':'% de la proyección a la fecha',
 'Iberia Sales Dashboard':'Panel de ventas Iberia','Load monthly sales report (.xlsx)':'Cargar informe de ventas mensual (.xlsx)','Load budget (.xlsx)':'Cargar budget (.xlsx)','Budget year':'Año del budget',
 'Export to Excel':'Exportar a Excel','Export to PowerPoint':'Exportar a PowerPoint','Clear stored data':'Borrar datos cargados','Year':'Año','Quarter':'Trimestre','Month':'Mes','Sales rep':'Comercial','Region':'Región',
 'Product family':'Familia de producto','Product':'Producto','Group':'Grupo','Account contains':'La cuenta contiene','Reset filters':'Quitar filtros','All':'Todos','Filters ▾':'Filtros ▾','Filters ▴':'Filtros ▴',
@@ -323,8 +350,19 @@ const NOTE_ES=[
  ['Your files are read','Tus archivos se leen solo en tu navegador y se guardan en este ordenador (IndexedDB). No se sube nada a ningún servidor. Cada compañero carga el informe en su propio ordenador.']];
 function applyNotes(){document.querySelectorAll('.note').forEach(n=>{if(n.id==='phNote'||n.id==='offCount')return; if(n.__en==null){const k=NOTE_ES.find(x=>n.textContent.trim().startsWith(x[0])); if(!k)return; n.__en=n.innerHTML; n.__es=k[1];}
   const pb=n.querySelector('#projBase'); const pbt=pb?pb.textContent:null; const want=LANG==='es'?n.__es:n.__en; if(n.__cur!==want){n.innerHTML=want; n.__cur=want;} if(pbt!=null){const p2=n.querySelector('#projBase'); if(p2)p2.textContent=pbt;}});}
-function stackTables(){document.querySelectorAll('main table').forEach(t=>{if(t.classList.contains('hm'))return; t.classList.add('stk'); const hs=[...t.querySelectorAll('thead th')].map(th=>th.textContent.replace(/[▲▼]/g,'').trim());
- t.querySelectorAll('tbody tr').forEach(tr=>{let c=0; [...tr.children].forEach(td=>{const span=+td.getAttribute('colspan')||1; if(span===1)td.setAttribute('data-label',hs[c]||''); c+=span;});});});}
+const MHIDE={tLines:['bt','cx','reg','mo'],tLens:['sku','range','len']}; const TTL={tAcc:'acc',tProd:'prod',tAspCP:'acc',tLines:'acc',tLens:'acc',tComb:'c'}; const MLIM={}; const isM=()=>matchMedia('(max-width:760px)').matches;
+function stackTables(){const es=LANG==='es'; document.querySelectorAll('main table').forEach(t=>{if(t.classList.contains('hm')||t.id==='tProj')return; t.classList.add('stk'); const ths=[...t.querySelectorAll('thead th')]; const hs=ths.map(th=>th.textContent.replace(/[▲▼]/g,'').trim()); const tk=TTL[t.id]; let ti=tk?ths.findIndex(th=>th.dataset.k===tk):0; if(ti<0)ti=0;
+ const rows=[...t.querySelectorAll('tbody tr')]; rows.forEach(tr=>{let c=0; [...tr.children].forEach(td=>{const span=+td.getAttribute('colspan')||1; if(span===1){td.setAttribute('data-label',hs[c]||''); td.classList.toggle('ttl',c===ti); td.classList.toggle('mx',!!(MHIDE[t.id]&&ths[c]&&MHIDE[t.id].includes(ths[c].dataset.k)));} c+=span;});});
+ const wrap=t.closest('.tw')||t; const old=wrap.parentNode.querySelectorAll(`.mtool[data-for="${t.id}"],.mmore[data-for="${t.id}"]`); old.forEach(x=>x.remove());
+ if(!t.id||!ths.length||!ths[0].dataset.k)return;
+ const st=sortState[t.id]; const bar=document.createElement('div'); bar.className='mtool'; bar.dataset.for=t.id;
+ bar.innerHTML=`<select>${!st?`<option value="">${es?'Ordenar por…':'Sort by…'}</option>`:''}${ths.map(th=>`<option value="${th.dataset.k}" ${st&&st.k===th.dataset.k?'selected':''}>${(es?'Ordenar: ':'Sort: ')+th.textContent.replace(/[▲▼]/g,'').trim()}</option>`).join('')}</select><button class="ghost" title="${es?'Invertir orden':'Reverse order'}">${st?(st.d>0?'▲':'▼'):'⇅'}</button>`;
+ const clickTh=k=>{const th=ths.find(x=>x.dataset.k===k); if(th)th.click();};
+ bar.querySelector('select').onchange=e=>{if(e.target.value)clickTh(e.target.value);}; bar.querySelector('button').onclick=()=>{const s2=sortState[t.id]; if(s2)clickTh(s2.k); else clickTh(ths[ti].dataset.k);};
+ wrap.parentNode.insertBefore(bar,wrap);
+ const lim=MLIM[t.id]||30; rows.forEach((tr,i)=>tr.classList.toggle('mhid',i>=lim));
+ if(rows.length>lim){const b=document.createElement('button'); b.className='mmore'; b.dataset.for=t.id; const rest=rows.length-lim; b.textContent=es?`Ver más (${rest} restantes)`:`Show more (${rest} remaining)`; b.onclick=()=>{MLIM[t.id]=lim+30; stackTables();}; wrap.parentNode.insertBefore(b,wrap.nextSibling);}});}
+window.addEventListener('resize',()=>{clearTimeout(window._rs); window._rs=setTimeout(stackTables,200);});
 function applyLang(root){applyNotes(); setTimeout(stackTables,0); root=root||document.body; const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; const skip=new Set(['SCRIPT','STYLE']);
  while((n=w.nextNode())){if(skip.has(n.parentNode.nodeName))continue; if(n.__orig==null||(n.nodeValue!==n.__tr))n.__orig=n.nodeValue; const v=LANG==='es'?tr(n.__orig):n.__orig; n.__tr=v; if(n.nodeValue!==v)n.nodeValue=v;}
  root.querySelectorAll('input[placeholder]').forEach(i=>{if(i.__ph==null)i.__ph=i.placeholder; i.placeholder=LANG==='es'?(i.__ph==='e.g. Baviera'?'p. ej. Baviera':i.__ph==='e.g. Cliniteco'?'p. ej. Cliniteco':tr(i.__ph)):i.__ph;});
@@ -511,9 +549,9 @@ function chart(id,cfg,fmt){if(charts[id])charts[id].destroy(); cfg.options=cfg.o
     font:ctx=>({size:ctx.dataset.type==='line'?10:9,weight:ctx.dataset.type==='line'?'700':'400'}),color:ctx=>ctx.dataset.type==='line'?C.navy:'#33404A',formatter:dlFmt(fmt||'eur')};
  cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,layout:{padding:{top:dough?0:22,right:hor?48:10}}},cfg.options,{plugins:pl}); charts[id]=new Chart($(id),cfg);}
 const kfmt={callback:v=>Math.abs(v)>=1e6?'€'+(v/1e6).toFixed(1)+' mill.':'€'+(v/1000).toFixed(0)+'k'};
-function table(id,cols,rows,limit){const st=sortState[id]; if(st){rows=rows.slice().sort((a,b)=>{const x=a[st.k],y=b[st.k]; return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*(st.d);});}
+function table(id,cols,rows,limit){const st=sortState[id]; if(st){rows=rows.slice().sort((a,b)=>{const x=a[st.k],y=b[st.k]; const nx=x==null||x==='', ny=y==null||y===''; if(nx||ny)return nx&&ny?0:nx?1:-1; return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*(st.d);});}
  const lim=limit?rows.slice(0,limit):rows;
- $(id).innerHTML='<thead><tr>'+cols.map(c=>`<th class="${c.n?'n':''}" data-k="${c.k}">${c.h}${st&&st.k===c.k?(st.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
+ $(id).innerHTML='<thead><tr>'+cols.map(c=>`<th class="${c.n?'n':''}" data-k="${c.k}">${c.h}<span>${st&&st.k===c.k?(st.d>0?' ▲':' ▼'):''}</span></th>`).join('')+'</tr></thead><tbody>'+
   lim.map(r=>'<tr>'+cols.map(c=>{const v=r[c.k]; const t=c.f?c.f(v,r):(v==null?'':v); return `<td class="${c.n?'n':''} ${c.c?c.c(v,r):''}">${t}</td>`;}).join('')+'</tr>').join('')+'</tbody>';
  $(id).querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k; const s=sortState[id]; sortState[id]={k,d:s&&s.k===k?-s.d:-1}; render();});}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -672,11 +710,27 @@ function rProj(){const D=projData(), {acc,a,b,f,actM,bm,btot,bsrc}=D; $('projBas
     `<td class="n">${inp(`data-pp="${key}"`,p.pct,'acct %')}</td><td class="n">${inp(`data-pu="${key}"`,p.du,'0')}</td><td class="n">${(p.eff>0?'+':'')+p.eff}%</td><td class="n">${Math.round(p.pu)}</td><td class="n">${eur(p.proj)}</td><td class="n ${p.proj-p.base<0?'neg':'pos'}">${eur(p.proj-p.base)}</td><td></td><td></td></tr>`;}}
  h+=`<tr><td></td><td colspan="3"><b>Total</b></td><td class="n"><b>${eur(B)}</b></td><td class="n"><b>${Math.round(sum(acc,'units'))}</b></td><td></td><td></td><td></td><td class="n"><b>${pct(B?P/B-1:null)}</b></td><td class="n"><b>${Math.round(sum(acc,'pu'))}</b></td><td class="n"><b>${eur(P)}</b></td><td class="n"><b>${eur(P-B)}</b></td><td class="n"><b>${actM?eur(AC):'–'}</b></td><td class="n"><b>${actM&&PTD?(AC/PTD*100).toFixed(0)+'%':'–'}</b></td></tr></tbody>`;
  $('tProj').innerHTML=h;
+ const minp=(attr,val,ph)=>`<input type="number" inputmode="decimal" step="1" ${attr} value="${val}" placeholder="${ph}">`; const sg=v=>(v>0?'+':'')+v;
+ let mh=''; for(const r of acc){const op=OPEN.has(r.acc);
+  mh+=`<div class="pc" data-n="${esc(r.acc.toLowerCase())}"><div class="pch"><b>${esc(r.acc)}${r.isNew?' <span class="pill">new</span>':''}</b><span>${esc(r.rep)}</span><span> · </span><span>${esc(r.reg)}</span></div>`+
+   `<div class="pcg"><div><small>Base 12m</small>${eur(r.base)}</div><div><small>Projection 2027</small><b>${eur(r.proj)}</b></div><div><small>Change</small><span class="${r.proj-r.base<0?'neg':'pos'}">${eur(r.proj-r.base)} (${sg(r.p.toFixed(1))}%)</span></div><div><small>Units 2027</small>${Math.round(r.pu)} <span class="note">(${Math.round(r.units)})</span></div>${actM?`<div><small>Actual 2027</small>${eur(r.act)}</div><div><small>% of proj. to date</small>${r.pTD?(r.act/r.pTD*100).toFixed(0)+'%':'–'}</div>`:''}</div>`;
+  if(!r.isNew)mh+=`<label class="pci"><span>% growth (whole account)</span>${minp(`data-a="${esc(r.acc)}"`,r.own,'0')}</label>`;
+  if(r.prods.length)mh+=`<button class="pcb" data-x="${esc(r.acc)}">${op?'▴':'▾'} <span>Products</span> (${r.prods.length})</button>`;
+  if(op)for(const p of r.prods){const key=esc(r.acc+'||'+p.prod);
+   mh+=`<div class="pp"><div class="pph"><b>${esc(p.prod)}</b><span>Base 12m</span><span>: ${eur(p.base)} · ${Math.round(p.units)} </span><span>units</span><span> · ASP ${p.asp?eur(p.asp):'–'}</span></div>`+
+    `<div class="ppi"><label><span>% growth</span>${minp(`data-pp="${key}"`,p.pct,r.own!==''?String(r.own):'0')}</label><label><span>+/− units</span>${minp(`data-pu="${key}"`,p.du,'0')}</label></div>`+
+    `<div class="ppr"><span>% applied</span><span>: ${sg(p.eff)}% · </span><span>Units 2027</span><span>: ${Math.round(p.pu)} · </span><b>${eur(p.proj)}</b></div></div>`;}
+  mh+='</div>';}
+ mh+=`<div class="pc"><div class="pch"><b>Total</b></div><div class="pcg"><div><small>Base 12m</small>${eur(B)}</div><div><small>Projection 2027</small><b>${eur(P)}</b></div><div><small>Change</small>${eur(P-B)} (${pct(B?P/B-1:null)})</div><div><small>Units 2027</small>${Math.round(sum(acc,'pu'))}</div></div></div>`;
+ $('projM').innerHTML=mh; projMF();
  document.querySelectorAll('[data-x]').forEach(bt=>bt.onclick=()=>{const k=bt.dataset.x; OPEN.has(k)?OPEN.delete(k):OPEN.add(k); render();});
  document.querySelectorAll('[data-a]').forEach(i=>i.onchange=e=>{const k=e.target.dataset.a, v=e.target.value; if(v==='')delete PROJ.acc[k]; else PROJ.acc[k]=+v; saveProj();});
  const setAP=(k,field,v)=>{const o=PROJ.ap[k]||{}; if(v==='')delete o[field]; else o[field]=+v; if(Object.keys(o).length)PROJ.ap[k]=o; else delete PROJ.ap[k]; saveProj();};
  document.querySelectorAll('[data-pp]').forEach(i=>i.onchange=e=>setAP(e.target.dataset.pp,'pct',e.target.value));
  document.querySelectorAll('[data-pu]').forEach(i=>i.onchange=e=>setAP(e.target.dataset.pu,'units',e.target.value));}
+let PLIM=20; function projMF(){const q=($('projQ').value||'').toLowerCase().trim(), es=LANG==='es'; const cards=[...$('projM').querySelectorAll('.pc[data-n]')]; let n=0; cards.forEach(c=>{const ok=!q||c.dataset.n.includes(q); c.style.display=ok&&n<PLIM?'':'none'; if(ok)n++;});
+ let b=$('projMore'); if(b)b.remove(); if(n>PLIM){b=document.createElement('button'); b.id='projMore'; b.className='mmore'; b.textContent=es?`Ver más cuentas (${n-PLIM} restantes)`:`Show more accounts (${n-PLIM} remaining)`; b.onclick=()=>{PLIM+=20; projMF();}; const tot=$('projM').lastElementChild; $('projM').insertBefore(b,tot);}}
+$('projQ').oninput=()=>{PLIM=20; projMF();};
 async function saveProj(){await put('proj',PROJ); render();}
 
 function trToast(t){return t.replace(/^Loaded ([\d,.]+) lines from (.*) \((.*) to (.*)\)\. ([\d,.]+) stored lines for those months were replaced, so nothing is duplicated\.$/,'Cargadas $1 líneas de $2 ($3 a $4). Se han sustituido $5 líneas guardadas de esos meses, así que no hay duplicados.')
