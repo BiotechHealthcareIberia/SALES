@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biotech Iberia · Sales Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--navy:#12239E;--ink:#0A1563;--blue:#118DFF;--sky:#5DADF6;--pale:#A9D3FF;--tint:#DDF1FB;--canvas:#F3F4F6;--line:#D6DBE3;--grey:#5F6B7A;--txt:#1E2733;--red:#D64550;--green:#1E8C5A;--amber:#E08A00}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;background:var(--canvas);color:var(--txt);font-size:13px}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:18px;padding:10px 22px;border-bottom:3px solid var(--blue);position:sticky;top:0;z-index:20}
+header img{height:30px}
+header h1{font-size:18px;font-weight:600;margin:0;flex:1}
+header .meta{font-size:11px;opacity:.85;text-align:right}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:12px 22px;background:#fff;border-bottom:1px solid var(--line)}
+.bar label{display:flex;flex-direction:column;font-size:10.5px;color:var(--grey);gap:3px}
+select,input[type=text],input[type=number]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:#fff;min-width:120px}
+button,.btn{font:inherit;padding:6px 12px;border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:4px;cursor:pointer}
+button.ghost,.btn.ghost{background:#fff;color:var(--navy)}
+button:hover,.btn:hover{filter:brightness(1.1)}
+.btn input{display:none}
+.bar label.btn{color:#fff;flex-direction:row;font-size:13px;gap:0}
+.bar label.btn.ghost{color:var(--navy)}
+.tabs{display:flex;gap:2px;padding:0 22px;background:#fff;border-bottom:1px solid var(--line)}
+.tab{padding:10px 16px;cursor:pointer;color:var(--grey);border-bottom:3px solid transparent;font-weight:600}
+.tab.on{color:var(--navy);border-color:var(--blue)}
+main{padding:16px 22px 40px}
+.grid{display:grid;gap:12px}
+.k6{grid-template-columns:repeat(6,1fr)}
+.g2{grid-template-columns:2fr 1fr}.g11{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:1100px){.k6{grid-template-columns:repeat(3,1fr)}.g2,.g11,.g3{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:4px;padding:12px 14px;min-width:0}
+.card h3{margin:0 0 8px;font-size:12.5px;font-weight:600;color:#33404A}
+.kpi{border-top:4px solid var(--blue);padding-top:10px}
+.kpi .l{font-size:11px;color:var(--grey)}.kpi .v{font-size:24px;font-weight:600;color:var(--ink);margin:4px 0}.kpi .s{font-size:11px;color:var(--grey)}
+.pos{color:var(--green)!important;font-weight:600}.neg{color:var(--red)!important;font-weight:600}
+.chart{position:relative;height:300px}.chart.sm{height:240px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{background:var(--navy);color:#fff;text-align:left;padding:6px 8px;position:sticky;top:0;cursor:pointer;white-space:nowrap;font-weight:600}
+td{padding:5px 8px;border-bottom:1px solid #E8ECF0;white-space:nowrap}
+td.n,th.n{text-align:right}
+tr:hover td{background:#F3F8FF}
+.tw{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:4px}
+.hide{display:none}
+.empty{max-width:760px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:6px;padding:28px 32px;line-height:1.55}
+.empty h2{margin-top:0;color:var(--navy)}
+.note{font-size:11px;color:var(--grey);margin-top:6px}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;background:var(--tint);color:var(--navy);font-size:11px;margin-right:4px}
+.hm td{text-align:center;font-size:11px;padding:4px 5px;min-width:44px}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:420px;z-index:50}
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/png;base64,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" alt="Biotech">
+  <h1>Iberia Sales Dashboard</h1>
+  <div class="meta" id="meta">No data loaded</div>
+</header>
+
+<div class="bar">
+  <label class="btn">Load monthly sales report (.xlsx)<input type="file" id="fSales" accept=".xlsx,.xls,.xlsm"></label>
+  <label class="btn ghost">Load budget (.xlsx)<input type="file" id="fBudget" accept=".xlsx,.xls,.xlsm"></label>
+  <label>Budget year<input type="number" id="budYear" value="2026" style="min-width:80px;width:80px"></label>
+  <span style="flex:1"></span>
+  <button class="ghost" id="bExport">Export filtered lines (CSV)</button>
+  <button class="ghost" id="bReset">Clear stored data</button>
+</div>
+
+<div class="bar" id="filters">
+  <label>Year<select id="fYear"></select></label>
+  <label>Quarter<select id="fQ"><option value="">All</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select></label>
+  <label>Month<select id="fM"><option value="">All</option></select></label>
+  <label>Sales rep<select id="fRep"></select></label>
+  <label>Region<select id="fReg"></select></label>
+  <label>Product family<select id="fFam"></select></label>
+  <label>Product<select id="fProd"></select></label>
+  <label>Group<select id="fGrp"></select></label>
+  <label>Account contains<input type="text" id="fAcc" placeholder="e.g. Baviera"></label>
+  <button class="ghost" id="bClear">Reset filters</button>
+</div>
+
+<div class="tabs" id="tabs">
+  <div class="tab on" data-t="ov">Overview</div>
+  <div class="tab" data-t="acc">Accounts</div>
+  <div class="tab" data-t="prod">Products &amp; ASP</div>
+  <div class="tab" data-t="lens">Lenses</div>
+  <div class="tab" data-t="hm">Purchase heatmap</div>
+  <div class="tab" data-t="lines">Invoice lines</div>
+</div>
+
+<main>
+<div id="empty" class="empty">
+  <h2>How to use this dashboard</h2>
+  <ol>
+    <li>Click <b>Load monthly sales report</b> and choose the IBERIA sales Excel (tab <b>DATA</b>).</li>
+    <li>Optional: click <b>Load budget</b> and choose the BUDGET Iberia Excel (tab <b>DATA</b>) to compare against budget.</li>
+    <li>Each month, load the new report again. Months included in the new file <b>replace</b> the same months already stored, so nothing is duplicated.</li>
+  </ol>
+  <p class="note">Your files are read only inside your browser and stored on this computer (IndexedDB). Nothing is uploaded to any server. Each colleague loads the report on their own computer.</p>
+</div>
+
+<section id="t-ov" class="hide">
+  <div class="grid k6" id="kpis"></div>
+  <div class="grid g2" style="margin-top:12px">
+    <div class="card"><h3 id="hMonthly">Monthly revenue</h3><div class="chart"><canvas id="cMonthly"></canvas></div></div>
+    <div class="card"><h3>Revenue by product family</h3><div class="chart"><canvas id="cFam"></canvas></div></div>
+  </div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="card"><h3>Revenue by quarter</h3><div class="chart sm"><canvas id="cQ"></canvas></div></div>
+    <div class="card"><h3>Revenue by sales rep</h3><div class="chart sm"><canvas id="cRep"></canvas></div></div>
+    <div class="card"><h3>Top 10 accounts</h3><div class="chart sm"><canvas id="cTop"></canvas></div></div>
+  </div>
+</section>
+
+<section id="t-acc" class="hide">
+  <div class="card"><h3>Accounts · revenue, units and ASP (selected period vs same period of the previous year)</h3>
+  <div class="tw"><table id="tAcc"></table></div>
+  <div class="note">ASP = revenue / charged units (lines with a value other than €0). Free-of-charge units are shown separately. Baviera, Miranza and Sanoptis (Vistahermosa) are assigned by Ship to; all other accounts by Bill to.</div></div>
+</section>
+
+<section id="t-prod" class="hide">
+  <div class="grid g11">
+    <div class="card"><h3>Products · revenue, units and ASP</h3><div class="tw"><table id="tProd"></table></div></div>
+    <div class="card"><h3>ASP by product (€ per charged unit)</h3><div class="chart"><canvas id="cAsp"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>ASP by clinic and product</h3><div class="tw"><table id="tAspCP"></table></div></div>
+</section>
+
+<section id="t-lens" class="hide">
+  <div class="grid k6" id="kpisL"></div>
+  <div class="grid g3" style="margin-top:12px">
+    <div class="card"><h3>Phakic lenses by dioptric range</h3><div class="chart sm"><canvas id="cRange"></canvas></div></div>
+    <div class="card"><h3>Toric cylinders (lenses)</h3><div class="chart sm"><canvas id="cCyl"></canvas></div></div>
+    <div class="card"><h3>Toric axis</h3><div class="chart sm"><canvas id="cAxis"></canvas></div></div>
+  </div>
+  <div class="grid g11" style="margin-top:12px">
+    <div class="card"><h3>Most ordered powers (sphere / IOL power)</h3><div class="chart"><canvas id="cPow"></canvas></div></div>
+    <div class="card"><h3>Top cylinder × axis combinations</h3><div class="tw" style="max-height:300px"><table id="tComb"></table></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>Lens detail (one row per invoice line)</h3><div class="tw"><table id="tLens"></table></div>
+  <div class="note">Sphere, cylinder, axis and length are read from the SKU. Phakic ranges: Hyper &gt; 0 D · LOW to −6.0 · MODERATE 1 to −8.0 · MODERATE 2 to −9.75 · HIGH ≤ −10.0 D.</div></div>
+</section>
+
+<section id="t-hm" class="hide">
+  <div class="card"><h3>Purchase heatmap · revenue by account and month (selected year)</h3><div class="tw"><table id="tHm" class="hm"></table></div></div>
+</section>
+
+<section id="t-lines" class="hide">
+  <div class="card"><h3>Invoice lines (filtered) · <span id="nLines"></span></h3><div class="tw"><table id="tLines"></table></div>
+  <div class="note">Showing up to 2,000 rows. Use “Export filtered lines (CSV)” for the full list.</div></div>
+</section>
+</main>
+
+<script>
+/* ---------- business rules ---------- */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const REPMAP={'LY':'LY','VANESSA':'Vanessa','KARMEN':'Karmen','RAUL':'Karmen','JUAN':'Juan','CARLOS':'Carlos','CATALUNYA (NO PHAKIC)':'New hire (East)','CENTRO (NO PHAKIC)':'New hire (Central)','MARTA':'New hire (East)'};
+function repOf(c){c=String(c||'').trim().toUpperCase(); if(REPMAP[c])return REPMAP[c]; if(!c||c==='0')return 'Not assigned'; return c.charAt(0)+c.slice(1).toLowerCase();}
+function prodOf(brand,desc){const b=String(brand||'').toUpperCase(), d=String(desc||'').toUpperCase();
+ if(b.includes('PHAKIC'))return b.includes('TORIC')?'Eyecryl Phakic Toric':'Eyecryl Phakic';
+ if(b.startsWith('NO BRAND')){if(d.includes('HYALUR'))return 'Bio Hyalur 1ml PFS';if(d.includes('EYEVISC'))return 'Eyevisc 2% 2ml PFS';if(d.includes('ACCUJECT'))return 'Injectors & cartridges';return 'Other';}
+ const R=[['TRIO TORIC','OPTIFLEX TRIO TORIC'],['OPTIFLEX TRIO','OPTIFLEX TRIO'],['TRIO-MDR','OPTIFLEX TRIO'],['TRIFOCAL EDOF','OPTIFLEX TRIO PLUS'],['PRELOADED EDOF','XTENSE'],['SERT EDOF TORIC','Eyecryl SERT TORIC'],['SERT EDOF','Eyecryl SERT'],['COMFORT','Eyecryl Comfort NY'],['ACTV','Eyecryl Actv'],['ASHFY600','Eyecryl Plus ASHFY600 (H-phobic)'],['NATURAL HD','Eyecryl Plus ASHFY600 (H-phobic)'],['EYECRYL PLUS','Eyecryl Plus'],['EYECRYL TORIC','Eyecryl Toric'],['GENESIS','Optiflex Genesis']];
+ for(const [k,v] of R) if(b.includes(k)) return v;
+ if(b.includes('BIO BLUE')){if(d.includes('DUO'))return 'Bio Blue Duo 0.5ml PFS';if(d.includes('90'))return 'Bio Blue 90 Plus 0.5ml PFS';return 'Bio Blue (Cataract) Syringe';}
+ if(b.includes('HYALUR DUO'))return 'Bio Hyalur Duo 10&24mg 1ml PFS'; if(b.includes('HYALUR LVD')||b.includes('BIOVISC'))return 'Bio Hyalur LVD';
+ if(b.includes('HYALUR HV'))return 'Bio Hyalur HV'; if(b.includes('HYALUR SV'))return 'Bio Hyalur SV';
+ if(b.includes('HYALUR PLUS')||(b.startsWith('BIO HYALUR')&&d.includes('PLUS')))return 'Bio Hyalur Plus 1ml PFS'; if(b.startsWith('BIO HYALUR'))return 'Bio Hyalur 1ml PFS';
+ if(b.includes('BIO CTR'))return 'Biovision CTR'; if(b.includes('EYE VISC'))return 'Eyevisc 2% 2ml PFS'; if(b.startsWith('IRIS'))return 'Iris Retractor';
+ if(b.includes('JECT'))return 'Injectors & cartridges'; if(b.includes('CANULA')||b.includes('CANNULA'))return 'Aktive Cannulas';
+ if(b.includes('BIOSIL'))return 'Biosil'; if(b.includes('OCTANE'))return 'Bio Octane'; if(b.includes('BIORING'))return 'Bioring'; return 'Other';}
+function famOf(p){if(p.startsWith('Eyecryl Phakic'))return 'Phakic IOL'; if(/^(Eyecryl|OPTIFLEX|Optiflex|XTENSE)/.test(p))return 'Cataract IOL';
+ if(/^(Bio Blue|Bio Hyalur|Eyevisc)/.test(p))return 'OVD & Dyes'; if(/^(Biosil|Bio Octane)/.test(p))return 'Retina'; if(p==='Other')return 'Other'; return 'Surgical accessories';}
+function accountOf(bill,ship){const b=String(bill||'').trim(), s=String(ship||'').trim(), u=b.toUpperCase();
+ return (u.includes('BAVIERA')||u.includes('MIRANZA')||u.includes('VISTAHERMOSA'))&&s?s:b;}
+function groupOf(a){const u=a.toUpperCase();
+ if(u.includes('BAVIERA'))return 'Grupo Baviera'; if(u.includes('MIRANZA')||u.includes('VISSUM')||u.startsWith('IMO ')||u.startsWith('IBO ')||u.includes('PÉREZ SILGUERO'))return 'Grupo Miranza';
+ if(u.includes('OFTALVIST')||u.includes('VISTAHERMOSA')||u.includes('BILBOFTAL'))return 'Grupo Sanoptis'; if(u.includes('QUIR'))return 'Grupo Quirónsalud'; return 'Independent';}
+function lensOf(sku,fam,prod){const r={sph:null,cyl:null,axis:null,len:null}; const s=String(sku||'').trim();
+ if(fam==='Phakic IOL'){let m=s.match(/K(\d{2})([NP])(\d{1,2}\.\d{1,2})C(\d{4})A(\d{2})$/);
+   if(m){r.len=+(m[1][0]+'.'+m[1][1])+10;r.sph=(m[2]==='N'?-1:1)*parseFloat(m[3]);r.cyl=+m[4]/100;r.axis=+m[5]*10;return r;}
+   m=s.match(/([NP])(\d{1,2}(?:\.\d{1,2})?)(?=C|H|$)/); if(m)r.sph=(m[1]==='N'?-1:1)*parseFloat(m[2]); m=s.match(/(\d{3})(?=[NP]\d)/); return r;}
+ if(fam==='Cataract IOL'){let m=s.match(/([NP])(\d{1,2}(?:\.\d{1,2})?)(?=C|H|$)/); if(m)r.sph=(m[1]==='N'?-1:1)*parseFloat(m[2]);
+   if(/TORIC/i.test(prod)){m=s.match(/C(\d+\.\d+)$/)||s.match(/C(\d{4})$/); if(m)r.cyl=m[1].includes('.')?parseFloat(m[1]):+m[1]/100;}}
+ return r;}
+function rangeOf(s){if(s==null)return null; if(s>0)return 'Hyper'; if(s>=-6)return 'LOW'; if(s>=-8)return 'MODERATE 1'; if(s>-10)return 'MODERATE 2'; return 'HIGH';}
+const RANGES=['Hyper','LOW','MODERATE 1','MODERATE 2','HIGH'];
+
+/* ---------- storage (IndexedDB) ---------- */
+const DB='biotechSalesDash', ST='kv';
+function idb(){return new Promise((ok,ko)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);});}
+async function put(k,v){const d=await idb();return new Promise((ok,ko)=>{const t=d.transaction(ST,'readwrite');t.objectStore(ST).put(v,k);t.oncomplete=ok;t.onerror=()=>ko(t.error);});}
+async function get(k){const d=await idb();return new Promise((ok,ko)=>{const t=d.transaction(ST,'readonly');const q=t.objectStore(ST).get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error);});}
+async function del(k){const d=await idb();return new Promise(ok=>{const t=d.transaction(ST,'readwrite');t.objectStore(ST).delete(k);t.oncomplete=ok;});}
+
+/* ---------- parsing ---------- */
+function findSheet(wb,need){const names=['DATA',...wb.SheetNames];
+ for(const n of names){const ws=wb.Sheets[n]; if(!ws)continue; const a=XLSX.utils.sheet_to_json(ws,{header:1,range:0,blankrows:false}); for(let i=0;i<Math.min(10,a.length);i++){const row=(a[i]||[]).map(x=>String(x||'').trim()); if(need.every(c=>row.includes(c)))return {ws,hdr:i};}}
+ return null;}
+function toDate(v){if(v instanceof Date)return v; if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);return new Date(d.y,d.m-1,d.d);} const t=Date.parse(v); return isNaN(t)?null:new Date(t);}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parseSales(wb){const f=findSheet(wb,['Billing date','Net Value Item','Brand Text']); if(!f)throw new Error('Could not find the DATA tab with columns "Billing date", "Net Value Item" and "Brand Text".');
+ const rows=XLSX.utils.sheet_to_json(f.ws,{range:f.hdr,defval:null,raw:true}); const out=[];
+ for(const r of rows){ if(r['Brand Text']==null||r['Brand Text']==='')continue; const d=toDate(r['Billing date']); if(!d)continue;
+  const sku=r['Materaial no. SKU']??r['Material no. SKU']??r['SKU']??'';
+  out.push({d:ymd(d),bt:r['Billing type']||'',cx:r['Cancellation']||'',doc:String(r['Billing Document No']??''),bill:String(r['Customer name Bill to']??'').trim(),ship:String(r['Ship to Party Customer Name']??'').trim(),
+   q:+r['Quantity']||0,v:+r['Net Value Item']||0,br:String(r['Brand Text']??''),mo:String(r['Model Text']??''),de:String(r['Dummy Product Description']??''),sku:String(sku??''),com:String(r['COMERCIAL']??''),reg:String(r['REGION']??'')});}
+ if(!out.length)throw new Error('The DATA tab has no sales lines.'); return out;}
+function parseBudget(wb,year){const f=findSheet(wb,['Customer Name','Product','Jan euros']); if(!f)throw new Error('Could not find the budget DATA tab (columns "Customer Name", "Product", "Jan euros").');
+ const rows=XLSX.utils.sheet_to_json(f.ws,{range:f.hdr,defval:0,raw:true}); const out=[];
+ for(const r of rows){const c=String(r['COMMERCIAL']||'').trim(); if(!c||c==='0')continue; const rep=repOf(c); const prod=String(r['Product']||''); const fam=famOf(prodOf(prod,''));
+  MON.forEach((m,i)=>{const e=+r[m+' euros']||0, u=+r[m+' units']||0; if(e||u)out.push({y:year,m:i+1,rep,cust:String(r['Customer Name']||''),prod:prodOf(prod,'')==='Other'?prod:prodOf(prod,''),fam,e,u});});}
+ return out;}
+
+/* ---------- state ---------- */
+let RAW=[], BUD=[], ROWS=[], charts={}, sortState={};
+function enrich(){ROWS=RAW.map(r=>{const p=prodOf(r.br,r.de), fam=famOf(p), acc=accountOf(r.bill,r.ship), y=+r.d.slice(0,4), m=+r.d.slice(5,7); const L=lensOf(r.sku,fam,p);
+  return {...r,y,m,q:'Q'+Math.ceil(m/3),qty:r.q,rep:repOf(r.com),prod:p,fam,acc,grp:groupOf(acc),sph:L.sph,cyl:L.cyl,axis:L.axis,len:L.len,toric:/TORIC/i.test(p),range:fam==='Phakic IOL'?rangeOf(L.sph):null};});}
+async function load(){RAW=(await get('sales'))||[]; BUD=(await get('budget'))||[]; enrich(); buildFilters(); render();}
+
+/* ---------- merge without duplicates ---------- */
+async function addSales(newRows,fname){const months=new Set(newRows.map(r=>r.d.slice(0,7)));
+ const kept=RAW.filter(r=>!months.has(r.d.slice(0,7))); const replaced=RAW.length-kept.length;
+ RAW=kept.concat(newRows).sort((a,b)=>a.d<b.d?-1:1); await put('sales',RAW);
+ const log=(await get('log'))||[]; log.push({t:new Date().toISOString(),f:fname,rows:newRows.length,months:[...months].sort()}); await put('log',log);
+ const ms=[...months].sort(); toast(`Loaded ${newRows.length.toLocaleString()} lines from ${fname} (${ms[0]} to ${ms[ms.length-1]}). ${replaced.toLocaleString()} stored lines for those months were replaced, so nothing is duplicated.`);
+ enrich(); buildFilters(); render();}
+
+/* ---------- filters ---------- */
+const $=id=>document.getElementById(id);
+function opts(sel,vals,allLabel){const cur=sel.value; sel.innerHTML=(allLabel?`<option value="">${allLabel}</option>`:'')+vals.map(v=>`<option>${v}</option>`).join(''); if([...sel.options].some(o=>o.value===cur))sel.value=cur;}
+function uniq(a){return [...new Set(a)].filter(x=>x!==''&&x!=null).sort((a,b)=>String(a).localeCompare(String(b)));}
+function buildFilters(){const ys=uniq(ROWS.map(r=>r.y)).reverse(); opts($('fYear'),ys,null); if(!$('fYear').value&&ys.length)$('fYear').value=ys[0];
+ opts($('fM'),MON,'All'); opts($('fRep'),uniq(ROWS.map(r=>r.rep)),'All'); opts($('fReg'),uniq(ROWS.map(r=>r.reg)),'All'); opts($('fFam'),uniq(ROWS.map(r=>r.fam)),'All');
+ opts($('fProd'),uniq(ROWS.filter(r=>!$('fFam').value||r.fam===$('fFam').value).map(r=>r.prod)),'All'); opts($('fGrp'),uniq(ROWS.map(r=>r.grp)),'All');}
+function F(){return {y:+$('fYear').value,q:$('fQ').value,m:$('fM').value?MON.indexOf($('fM').value)+1:0,rep:$('fRep').value,reg:$('fReg').value,fam:$('fFam').value,prod:$('fProd').value,grp:$('fGrp').value,acc:$('fAcc').value.trim().toUpperCase()};}
+function dimOk(r,f){return (!f.rep||r.rep===f.rep)&&(!f.reg||r.reg===f.reg)&&(!f.fam||r.fam===f.fam)&&(!f.prod||r.prod===f.prod)&&(!f.grp||r.grp===f.grp)&&(!f.acc||r.acc.toUpperCase().includes(f.acc));}
+function perOk(r,f,y){return r.y===y&&(!f.q||r.q===f.q)&&(!f.m||r.m===f.m);}
+function sel(){const f=F(); const cur=ROWS.filter(r=>perOk(r,f,f.y)&&dimOk(r,f));
+ const maxD=ROWS.filter(r=>r.y===f.y).reduce((a,r)=>r.d>a?r.d:a,''); const cut=maxD?(f.y-1)+maxD.slice(4):'';
+ const prev=ROWS.filter(r=>perOk(r,f,f.y-1)&&dimOk(r,f)&&(!cut||r.d<=cut));
+ return {f,cur,prev,maxD};}
+function budSel(f){return BUD.filter(b=>b.y===f.y&&(!f.rep||b.rep===f.rep)&&(!f.fam||b.fam===f.fam)&&(!f.prod||b.prod===f.prod)&&(!f.q||('Q'+Math.ceil(b.m/3))===f.q)&&(!f.m||b.m===f.m));}
+
+/* ---------- helpers ---------- */
+const sum=(a,k)=>a.reduce((s,r)=>s+(typeof k==='function'?k(r):r[k]),0);
+const eur=v=>(v<0?'-':'')+'€'+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:0});
+const eurk=v=>(v<0?'-':'')+'€'+(Math.abs(v)/1000).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'k';
+const pct=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+(v*100).toFixed(1)+'%';
+const cls=v=>v==null||!isFinite(v)?'':(v>=0?'pos':'neg');
+const charged=a=>sum(a.filter(r=>r.v!==0),'qty'); const free=a=>sum(a.filter(r=>r.v===0),'qty');
+const asp=a=>{const u=charged(a);return u?sum(a,'v')/u:null;};
+function group(a,key){const m=new Map(); for(const r of a){const k=typeof key==='function'?key(r):r[key]; if(!m.has(k))m.set(k,[]); m.get(k).push(r);} return m;}
+const C={navy:'#12239E',blue:'#118DFF',sky:'#5DADF6',pale:'#A9D3FF',grey:'#9AA5B1',red:'#D64550',green:'#1E8C5A',amber:'#E08A00'};
+const PAL=[C.navy,C.blue,C.sky,C.pale,'#6B7A8F','#2E5BD8','#7FB3E8','#B9C3CF'];
+function chart(id,cfg){if(charts[id])charts[id].destroy(); cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:12,font:{size:11}}}}},cfg.options||{}); charts[id]=new Chart($(id),cfg);}
+const kfmt={callback:v=>'€'+(v/1000).toFixed(0)+'k'};
+function table(id,cols,rows,limit){const st=sortState[id]; if(st){rows=rows.slice().sort((a,b)=>{const x=a[st.k],y=b[st.k]; return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*(st.d);});}
+ const lim=limit?rows.slice(0,limit):rows;
+ $(id).innerHTML='<thead><tr>'+cols.map(c=>`<th class="${c.n?'n':''}" data-k="${c.k}">${c.h}${st&&st.k===c.k?(st.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
+  lim.map(r=>'<tr>'+cols.map(c=>{const v=r[c.k]; const t=c.f?c.f(v,r):(v==null?'':v); return `<td class="${c.n?'n':''} ${c.c?c.c(v,r):''}">${t}</td>`;}).join('')+'</tr>').join('')+'</tbody>';
+ $(id).querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k; const s=sortState[id]; sortState[id]={k,d:s&&s.k===k?-s.d:-1}; render();});}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- render ---------- */
+let TAB='ov';
+function render(){const has=ROWS.length>0; $('empty').classList.toggle('hide',has); document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hide',!has||s.id!=='t-'+TAB));
+ if(!has){$('meta').textContent='No data loaded';return;}
+ const minD=ROWS[0].d, maxD=ROWS[ROWS.length-1].d; $('meta').innerHTML=`Data from ${minD} to ${maxD} · ${RAW.length.toLocaleString()} lines${BUD.length?' · budget loaded':''}`;
+ const S=sel(); ({ov:rOv,acc:rAcc,prod:rProd,lens:rLens,hm:rHm,lines:rLines})[TAB](S);}
+function kpi(l,v,s,c,col){return `<div class="card kpi" style="border-top-color:${col||C.blue}"><div class="l">${l}</div><div class="v">${v}</div><div class="s ${c||''}">${s||''}</div></div>`;}
+function rOv(S){const {f,cur,prev}=S; const rv=sum(cur,'v'), pv=sum(prev,'v'), g=pv?rv/pv-1:null; const B=budSel(f), bv=sum(B,'e');
+ const accN=new Set(cur.filter(r=>r.v>0).map(r=>r.acc)).size; const a=asp(cur);
+ $('kpis').innerHTML=kpi('Revenue · selected period',eurk(rv),`Previous year same period: ${eurk(pv)}`)+kpi('Growth vs previous year',pct(g),'Same months, same day cut','',g!=null&&g<0?C.red:C.green)+
+  kpi('Budget · selected period',BUD.length?eurk(bv):'–',BUD.length?`Achieved: ${bv?(rv/bv*100).toFixed(1)+'%':'–'}`:'Load the budget file','',C.navy)+
+  kpi('Gap to budget',BUD.length?eurk(rv-bv):'–',BUD.length?'Revenue − budget':'',BUD.length?(rv-bv<0?'neg':'pos'):'',C.red)+
+  kpi('Units',sum(cur,'qty').toLocaleString(),`Charged ${charged(cur).toLocaleString()} · free ${free(cur).toLocaleString()}`)+kpi('Active accounts · ASP',`${accN} · ${a?eur(a):'–'}`,'Accounts with revenue · € per charged unit','',C.navy);
+ const m25=Array(12).fill(0),m26=Array(12).fill(0),mb=Array(12).fill(0);
+ const fy={...f,q:'',m:0}; ROWS.filter(r=>dimOk(r,f)).forEach(r=>{if(r.y===f.y)m26[r.m-1]+=r.v; else if(r.y===f.y-1)m25[r.m-1]+=r.v;}); budSel(fy).forEach(b=>mb[b.m-1]+=b.e);
+ const lastM=+S.maxD.slice(5,7)||12; $('hMonthly').textContent=`Monthly revenue · ${f.y} (YTD) vs ${f.y-1}${BUD.length?' vs budget':''}`;
+ const ds=[{type:'bar',label:String(f.y-1),data:m25,backgroundColor:C.pale,order:2},{type:'bar',label:f.y+' YTD',data:m26.map((v,i)=>i<lastM?v:null),backgroundColor:C.blue,order:2}];
+ if(BUD.length)ds.push({type:'line',label:'Budget '+f.y,data:mb,borderColor:C.navy,backgroundColor:C.navy,tension:.35,pointRadius:3,order:1});
+ chart('cMonthly',{data:{labels:MON,datasets:ds},options:{scales:{y:{ticks:kfmt}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+eur(c.raw||0)}}}}});
+ const fam=[...group(cur,'fam')].map(([k,a])=>[k,sum(a,'v')]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ chart('cFam',{type:'doughnut',data:{labels:fam.map(x=>x[0]),datasets:[{data:fam.map(x=>x[1]),backgroundColor:PAL}]},options:{cutout:'58%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.label+': '+eur(c.raw)}}}}});
+ const qc=[0,0,0,0],qp=[0,0,0,0],qb=[0,0,0,0]; cur.forEach(r=>qc[Math.ceil(r.m/3)-1]+=r.v); prev.forEach(r=>qp[Math.ceil(r.m/3)-1]+=r.v); budSel(fy).forEach(b=>qb[Math.ceil(b.m/3)-1]+=b.e);
+ const dq=[{type:'bar',label:String(f.y-1),data:qp,backgroundColor:C.pale,order:2},{type:'bar',label:String(f.y),data:qc,backgroundColor:C.blue,order:2}]; if(BUD.length)dq.push({type:'line',label:'Budget',data:qb,borderColor:C.navy,backgroundColor:C.navy,order:1});
+ chart('cQ',{data:{labels:['Q1','Q2','Q3','Q4'],datasets:dq},options:{scales:{y:{ticks:kfmt}}}});
+ const reps=[...group(cur,'rep')].map(([k,a])=>[k,sum(a,'v')]).sort((a,b)=>b[1]-a[1]);
+ chart('cRep',{type:'bar',data:{labels:reps.map(x=>x[0]),datasets:[{label:'Revenue',data:reps.map(x=>x[1]),backgroundColor:C.blue}]},options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:kfmt}}}});
+ const top=[...group(cur,'acc')].map(([k,a])=>[k,sum(a,'v')]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ chart('cTop',{type:'bar',data:{labels:top.map(x=>x[0].length>26?x[0].slice(0,25)+'…':x[0]),datasets:[{label:'Revenue',data:top.map(x=>x[1]),backgroundColor:C.navy}]},options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:kfmt},y:{ticks:{font:{size:10}}}}}});}
+function rAcc(S){const {cur,prev}=S; const pm=group(prev,'acc'); const rows=[...group(cur,'acc')].map(([k,a])=>{const p=pm.get(k)||[]; const rv=sum(a,'v'),pv=sum(p,'v');
+  return {acc:k,grp:a[0].grp,rep:[...new Set(a.map(r=>r.rep))].join(', '),rv,pv,g:pv?rv/pv-1:null,u:sum(a,'qty'),cu:charged(a),fu:free(a),asp:asp(a),ph:sum(a.filter(r=>r.fam==='Phakic IOL'),'v'),last:a.reduce((x,r)=>r.d>x?r.d:x,''),mo:new Set(a.map(r=>r.m)).size};});
+ for(const [k,p] of pm) if(!rows.some(r=>r.acc===k)){const pv=sum(p,'v'); if(pv)rows.push({acc:k,grp:p[0].grp,rep:[...new Set(p.map(r=>r.rep))].join(', '),rv:0,pv,g:-1,u:0,cu:0,fu:0,asp:null,ph:0,last:'',mo:0});}
+ if(!sortState.tAcc)rows.sort((a,b)=>b.rv-a.rv);
+ table('tAcc',[{k:'acc',h:'Account'},{k:'grp',h:'Group'},{k:'rep',h:'Sales rep'},{k:'rv',h:'Revenue',n:1,f:eur},{k:'pv',h:'Prev. year',n:1,f:eur},{k:'g',h:'Growth',n:1,f:pct,c:cls},{k:'ph',h:'Phakic revenue',n:1,f:eur},{k:'u',h:'Units',n:1},{k:'cu',h:'Charged',n:1},{k:'fu',h:'Free',n:1},{k:'asp',h:'ASP',n:1,f:v=>v==null?'–':eur(v)},{k:'mo',h:'Months buying',n:1},{k:'last',h:'Last invoice'}],rows);}
+function rProd(S){const {cur,prev}=S; const pm=group(prev,'prod'); const rows=[...group(cur,'prod')].map(([k,a])=>{const p=pm.get(k)||[]; const rv=sum(a,'v'),pv=sum(p,'v'); return {prod:k,fam:a[0].fam,rv,pv,g:pv?rv/pv-1:null,u:sum(a,'qty'),cu:charged(a),asp:asp(a),aspp:asp(p)};});
+ if(!sortState.tProd)rows.sort((a,b)=>b.rv-a.rv);
+ table('tProd',[{k:'prod',h:'Product'},{k:'fam',h:'Family'},{k:'rv',h:'Revenue',n:1,f:eur},{k:'g',h:'vs PY',n:1,f:pct,c:cls},{k:'u',h:'Units',n:1},{k:'cu',h:'Charged',n:1},{k:'asp',h:'ASP',n:1,f:v=>v==null?'–':eur(v)},{k:'aspp',h:'ASP PY',n:1,f:v=>v==null?'–':eur(v)}],rows);
+ const ap=rows.filter(r=>r.asp&&r.rv>0).sort((a,b)=>b.asp-a.asp).slice(0,15);
+ chart('cAsp',{type:'bar',data:{labels:ap.map(r=>r.prod),datasets:[{label:'ASP',data:ap.map(r=>Math.round(r.asp)),backgroundColor:C.blue}]},options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>eur(c.raw)}}},scales:{x:{ticks:{callback:v=>'€'+v}}}}});
+ const cp=[...group(cur,r=>r.acc+'||'+r.prod)].map(([k,a])=>{const [acc,prod]=k.split('||'); return {acc,prod,rv:sum(a,'v'),cu:charged(a),fu:free(a),asp:asp(a)};}).filter(r=>r.rv!==0||r.cu);
+ if(!sortState.tAspCP)cp.sort((a,b)=>b.rv-a.rv);
+ table('tAspCP',[{k:'acc',h:'Clinic'},{k:'prod',h:'Product'},{k:'rv',h:'Revenue',n:1,f:eur},{k:'cu',h:'Charged units',n:1},{k:'fu',h:'Free units',n:1},{k:'asp',h:'ASP',n:1,f:v=>v==null?'–':eur(v)}],cp,1500);}
+function rLens(S){const {cur,prev}=S; const L=cur.filter(r=>r.fam==='Phakic IOL'||r.fam==='Cataract IOL'), P=L.filter(r=>r.fam==='Phakic IOL'), T=P.filter(r=>r.toric&&r.cyl!=null);
+ const pu=sum(P,'qty'), tu=sum(T,'qty'), cu=sum(L.filter(r=>r.fam==='Cataract IOL'),'qty');
+ const ax=[...group(T,'axis')].map(([k,a])=>[k,sum(a,'qty')]).sort((a,b)=>b[1]-a[1]);
+ $('kpisL').innerHTML=kpi('Phakic lenses',pu.toLocaleString(),`Previous year: ${sum(prev.filter(r=>r.fam==='Phakic IOL'),'qty').toLocaleString()}`)+kpi('Toric share (phakic)',pu?(tu/pu*100).toFixed(0)+'%':'–',`${tu} toric lenses`,'',C.navy)+
+  kpi('Cataract IOLs',cu.toLocaleString(),'Units in period','',C.navy)+kpi('Phakic ASP',asp(P)?eur(asp(P)):'–','€ per charged lens')+kpi('Most ordered axis',ax.length?ax[0][0]+'°':'–',ax.length?ax[0][1]+' lenses':'','',C.navy)+kpi('Free lenses',free(L).toLocaleString(),'Lines at €0 (stock, replacements)','',C.amber);
+ const r26=RANGES.map(x=>sum(P.filter(r=>r.range===x),'qty')), r25=RANGES.map(x=>sum(prev.filter(r=>r.fam==='Phakic IOL'&&r.range===x),'qty'));
+ chart('cRange',{type:'bar',data:{labels:RANGES,datasets:[{label:'Previous year',data:r25,backgroundColor:C.pale},{label:'Selected',data:r26,backgroundColor:C.blue}]}});
+ const cyls=[...group(T,r=>r.cyl>5?5.5:r.cyl)].map(([k,a])=>[+k,sum(a,'qty')]).sort((a,b)=>a[0]-b[0]);
+ chart('cCyl',{type:'bar',data:{labels:cyls.map(x=>x[0]===5.5?'5.5+ D':x[0].toFixed(x[0]*4%2?2:1)+' D'),datasets:[{label:'Lenses',data:cyls.map(x=>x[1]),backgroundColor:C.blue}]},options:{plugins:{legend:{display:false}}}});
+ const axs=ax.slice().sort((a,b)=>a[0]-b[0]);
+ chart('cAxis',{type:'doughnut',data:{labels:axs.map(x=>x[0]+'°'),datasets:[{data:axs.map(x=>x[1]),backgroundColor:PAL}]},options:{cutout:'55%'}});
+ const pw=[...group(L.filter(r=>r.sph!=null),r=>(Math.round(r.sph*2)/2).toFixed(1))].map(([k,a])=>[k,sum(a,'qty')]).sort((a,b)=>b[1]-a[1]).slice(0,20).sort((a,b)=>+a[0]-+b[0]);
+ chart('cPow',{type:'bar',data:{labels:pw.map(x=>x[0]+' D'),datasets:[{label:'Lenses',data:pw.map(x=>x[1]),backgroundColor:C.navy}]},options:{plugins:{legend:{display:false}}}});
+ const comb=[...group(T,r=>r.cyl.toFixed(2)+' D @ '+String(r.axis).padStart(3,'0')+'°')].map(([k,a])=>({c:k,u:sum(a,'qty'),s:(sum(a,'qty')/tu*100)})).sort((a,b)=>b.u-a.u);
+ table('tComb',[{k:'c',h:'Cylinder @ axis'},{k:'u',h:'Lenses',n:1},{k:'s',h:'% of toric',n:1,f:v=>v.toFixed(1)+'%'}],comb,40);
+ const det=L.map(r=>({d:r.d,acc:r.acc,rep:r.rep,prod:r.prod,sph:r.sph,cyl:r.cyl,axis:r.axis,len:r.len,range:r.range||'',qty:r.qty,v:r.v,sku:r.sku,doc:r.doc}));
+ if(!sortState.tLens)det.sort((a,b)=>a.d<b.d?1:-1);
+ const fd=v=>v==null?'':(v>0?'+':'')+v.toFixed(2);
+ table('tLens',[{k:'d',h:'Date'},{k:'acc',h:'Account'},{k:'rep',h:'Rep'},{k:'prod',h:'Product'},{k:'sph',h:'Sphere/Power',n:1,f:fd},{k:'cyl',h:'Cylinder',n:1,f:v=>v==null?'':v.toFixed(2)},{k:'axis',h:'Axis',n:1,f:v=>v==null?'':v+'°'},{k:'len',h:'Length',n:1,f:v=>v==null?'':v.toFixed(1)},{k:'range',h:'Range'},{k:'qty',h:'Qty',n:1},{k:'v',h:'Value',n:1,f:eur},{k:'sku',h:'SKU'},{k:'doc',h:'Invoice'}],det,2000);}
+function rHm(S){const {f}=S; const a=ROWS.filter(r=>r.y===f.y&&dimOk(r,f)); const m=group(a,'acc'); const rows=[...m].map(([k,x])=>{const v=Array(12).fill(0); x.forEach(r=>v[r.m-1]+=r.v); return {k,v,t:v.reduce((s,y)=>s+y,0)};}).filter(r=>r.t!==0).sort((a,b)=>b.t-a.t);
+ const mx=Math.max(1,...rows.flatMap(r=>r.v)); const bg=v=>{if(v<=0)return v<0?'#FCE4E6':'#fff'; const t=Math.sqrt(v/mx); const c=[[221,241,251],[17,141,255],[18,35,158]]; const i=t<.5?0:1, u=t<.5?t*2:(t-.5)*2; const col=c[i].map((x,j)=>Math.round(x+(c[i+1][j]-x)*u)); return `rgb(${col})`;};
+ $('tHm').innerHTML='<thead><tr><th>Account</th>'+MON.map(x=>`<th class="n">${x}</th>`).join('')+'<th class="n">Total</th></tr></thead><tbody>'+rows.map(r=>`<tr><td style="text-align:left">${esc(r.k)}</td>`+r.v.map(v=>{const t=Math.sqrt(Math.max(v,0)/mx);return `<td style="background:${bg(v)};color:${t>.55?'#fff':'#1E2733'}">${v?(Math.abs(v)>=1000?(v/1000).toFixed(1)+'k':Math.round(v)):''}</td>`;}).join('')+`<td class="n"><b>${eurk(r.t)}</b></td></tr>`).join('')+'</tbody>';}
+function lineRows(S){return S.cur.map(r=>({d:r.d,doc:r.doc,bt:r.bt,cx:r.cx,acc:r.acc,bill:r.bill,ship:r.ship,rep:r.rep,reg:r.reg,fam:r.fam,prod:r.prod,mo:r.mo,sku:r.sku,qty:r.qty,v:r.v}));}
+function rLines(S){const rows=lineRows(S); if(!sortState.tLines)rows.sort((a,b)=>a.d<b.d?1:-1); $('nLines').textContent=rows.length.toLocaleString()+' lines · '+eur(sum(rows,'v'));
+ table('tLines',[{k:'d',h:'Date'},{k:'doc',h:'Invoice'},{k:'bt',h:'Type'},{k:'cx',h:'Canc.'},{k:'acc',h:'Account'},{k:'ship',h:'Ship to'},{k:'rep',h:'Rep'},{k:'reg',h:'Region'},{k:'prod',h:'Product'},{k:'mo',h:'Model'},{k:'sku',h:'SKU'},{k:'qty',h:'Qty',n:1},{k:'v',h:'Value',n:1,f:eur}],rows.map(r=>({...r,acc:esc(r.acc),ship:esc(r.ship)})),2000);}
+
+/* ---------- events ---------- */
+function toast(t){const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),7000);}
+async function readWb(file){const buf=await file.arrayBuffer(); return XLSX.read(buf,{type:'array',cellDates:true});}
+$('fSales').onchange=async e=>{const f=e.target.files[0]; if(!f)return; try{toast('Reading '+f.name+'…'); const rows=parseSales(await readWb(f)); await addSales(rows,f.name);}catch(err){toast('Error: '+err.message);} e.target.value='';};
+$('fBudget').onchange=async e=>{const f=e.target.files[0]; if(!f)return; try{const y=+$('budYear').value||new Date().getFullYear(); const b=parseBudget(await readWb(f),y); BUD=BUD.filter(x=>x.y!==y).concat(b); await put('budget',BUD); toast(`Budget ${y} loaded: ${eur(sum(b,'e'))}. A previous budget for ${y} was replaced.`); render();}catch(err){toast('Error: '+err.message);} e.target.value='';};
+$('bReset').onclick=async()=>{if(!confirm('Remove all stored sales and budget data from this browser?'))return; await del('sales'); await del('budget'); await del('log'); RAW=[];BUD=[]; enrich(); buildFilters(); render();};
+$('bClear').onclick=()=>{['fQ','fM','fRep','fReg','fFam','fProd','fGrp'].forEach(i=>$(i).value=''); $('fAcc').value=''; buildFilters(); render();};
+$('bExport').onclick=()=>{if(!ROWS.length)return; const rows=lineRows(sel()); const cols=Object.keys(rows[0]||{d:1}); const csv=[cols.join(';')].concat(rows.map(r=>cols.map(c=>{const v=r[c]; return typeof v==='number'?String(v).replace('.',','):'"'+String(v??'').replace(/"/g,'""')+'"';}).join(';'))).join('\n');
+ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})); a.download='biotech_sales_filtered.csv'; a.click();};
+['fYear','fQ','fM','fRep','fReg','fProd','fGrp'].forEach(i=>$(i).onchange=render); $('fFam').onchange=()=>{$('fProd').value=''; buildFilters(); render();}; $('fAcc').oninput=()=>{clearTimeout(window._t); window._t=setTimeout(render,250);};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on')); t.classList.add('on'); TAB=t.dataset.t; render();});
+load();
+</script>
+</body>
+</html>
