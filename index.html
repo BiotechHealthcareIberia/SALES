@@ -173,7 +173,7 @@ header{background:linear-gradient(100deg,#12239E 0%,#12239E 32%,#0D5FA0 62%,#0E8
 @media(max-width:760px){header{background:linear-gradient(120deg,#12239E 0%,#12239E 25%,#0D5FA0 60%,#0E8C8C 85%,#13A08A 100%)}}
 
 .mlab{position:relative}
-.mbtn{display:block;width:100%;text-align:left;background:#fff;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;font-weight:500;min-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.mbtn{display:block;box-sizing:border-box;width:100%;min-width:120px;height:27px;margin:0;text-align:left;font:inherit;font-weight:400;line-height:normal;color:#000;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23333' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 8px center;border:1px solid var(--line);border-radius:4px;padding:5px 24px 5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer} .mbtn:hover{background-color:#fff}
 .mpanel{display:none;position:absolute;top:100%;left:0;z-index:40;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(10,21,99,.18);padding:12px;width:290px;margin-top:6px;text-transform:none;letter-spacing:0}
 .mpanel.open{display:block} .mphint{font-size:12px;color:var(--grey);margin-bottom:8px;font-weight:500}
 .mpg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -211,7 +211,7 @@ header{background:linear-gradient(100deg,#12239E 0%,#12239E 32%,#0D5FA0 62%,#0E8
   <div class="sec mOnly2">Months · tap one or several</div><div class="chips mOnly2" id="cgM"></div>
   <label class="mx3">Year<select id="fYear"></select></label>
   <label class="mx3">Quarter<select id="fQ"><option value="">All</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select></label>
-  <label class="mx3 mlab">Months<select id="fM" style="display:none"><option value="">All</option></select><button type="button" id="mBtn" class="mbtn">All ▾</button><div id="mPanel" class="mpanel"></div></label>
+  <label class="mx3 mlab">Months<select id="fM" style="display:none"><option value="">All</option></select><button type="button" id="mBtn" class="mbtn">All</button><div id="mPanel" class="mpanel"></div></label>
   <label>Sales rep<select id="fRep"></select></label>
   <label>Region<select id="fReg"></select></label>
   <label>Product family<select id="fFam"></select></label>
@@ -835,7 +835,7 @@ $('bClear').onclick=()=>{['fQ','fM','fRep','fReg','fFam','fProd','fGrp'].forEach
 function setMonths(set){SELM=new Set(set); if(SELM.size)$('fQ').value=''; render();}
 function toggleMonth(m){const s=new Set(SELM); s.has(m)?s.delete(m):s.add(m); setMonths(s);}
 function drawMonthUI(){const es=LANG==='es', N=es?MESA():MON, ms=[...SELM].sort((a,b)=>a-b);
- $('mBtn').textContent=(ms.length?monthsText(ms):(es?'Todos':'All'))+' ▾';
+ $('mBtn').textContent=ms.length?monthsText(ms):(es?'Todos':'All');
  $('mPanel').innerHTML=`<div class="mphint">${es?'Toca uno o varios meses':'Tap one or more months'}</div><div class="mpg">${N.map((n,i)=>`<button type="button" class="mchip ${SELM.has(i+1)?'on':''}" data-m="${i+1}">${n}</button>`).join('')}</div><div class="mpf"><button type="button" class="ghost" data-a="all">${es?'Todo el año':'Whole year'}</button><button type="button" data-a="ok">${es?'Listo':'Done'}</button></div>`;
  $('mPanel').querySelectorAll('.mchip').forEach(b=>b.onclick=e=>{e.preventDefault(); e.stopPropagation(); toggleMonth(+b.dataset.m);});
  $('mPanel').querySelector('[data-a=all]').onclick=e=>{e.preventDefault(); e.stopPropagation(); setMonths([]);};
